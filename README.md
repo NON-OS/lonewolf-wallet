@@ -79,7 +79,24 @@ lonewolf withdraw 0.04 eth 0x...    out of the pool, to a fresh account
 
 The ethereum account only deposits. The settle account pays the gas of every pool transfer, so
 the chain never shows the depositing account sending or withdrawing; fund it from a source that
-never touched the other. The full walk-through, with what each step shows and costs, is in
+never touched the other.
+
+```mermaid
+%%{init: {'theme':'neutral'}}%%
+flowchart TB
+    W["24 words<br/>made on this machine"]
+    W --> E["ethereum account<br/>m/44'/60'/0'/0/0"]
+    W --> S["settle account<br/>m/44'/60'/0'/0/1"]
+    W --> N["nox1 address<br/>X-Wing keys"]
+    E -->|"deposit, public"| Q["queue of the pool"]
+    Q -->|"insert"| T["note tree"]
+    T -->|"send, private"| T
+    T -->|"withdraw, public"| F["a fresh Ethereum account"]
+    S -.->|"pays the gas of insert, send, withdraw"| T
+    N -.->|"receives private payments"| T
+```
+
+The full walk-through, with what each step shows and costs, is in
 [docs/guide.md](docs/guide.md).
 
 ## What LØNEWOLF guarantees
@@ -89,8 +106,8 @@ never touched the other. The full walk-through, with what each step shows and co
   imported; `init --restore` takes back only words LØNEWOLF made, which carry a 12-bit tag.
 - **A stolen vault file stays closed.** Argon2id at 256 MiB and 3 passes, from a password of 12
   characters or more, then XChaCha20-Poly1305 with the cost, the salt and the account bound as
-  associated data. Mode 600 in a folder of mode 700, never replaced, opened again before it is
-  kept.
+  associated data. Mode 600 in a folder of mode 700, synced, then linked into place: an
+  existing vault is never replaced.
 - **Nothing leaves outside Tor or Nym.** No clear net mode exists, and no flag makes one.
   LØNEWOLF checks that the Tor port really is Tor, gives every node a circuit of its own, and
   lets names resolve at the exit: the program does no DNS lookup of its own. With neither Tor nor
@@ -104,6 +121,21 @@ never touched the other. The full walk-through, with what each step shows and co
 - **The process keeps its secrets.** On Linux and macOS the core file limit is zero; on Linux the
   process is not dumpable: no core file, no `ptrace`, no reading of its `/proc` files.
 
+Every command that touches the chain passes the same gates, in this order. A gate that fails
+stops the run: nothing is sent and nothing is signed.
+
+```mermaid
+%%{init: {'theme':'neutral'}}%%
+flowchart TB
+    C["a command"] --> R["route: Tor checked to be Tor, or Nym"]
+    R --> H["pool code hash, equal at two nodes"]
+    H --> T["note tree gives the root the pool stores, at two nodes"]
+    T --> P["proof made on this CPU"]
+    P --> B["call read back against the request"]
+    B --> V["review, then you type sign"]
+    V --> L["sent to a private relay"]
+```
+
 The threat model, the assumptions and what lies out of reach are in
 [docs/security.md](docs/security.md).
 
@@ -115,6 +147,29 @@ The threat model, the assumptions and what lies out of reach are in
 | Private payment | that a transfer happened, and its asset | who paid, who was paid, how much |
 | Withdrawal | recipient, asset, amount | which deposit it came from |
 | Every request | a Tor exit or a Nym gateway | your IP address |
+
+One private payment, end to end:
+
+```mermaid
+%%{init: {'theme':'neutral'}}%%
+sequenceDiagram
+    participant Y as You
+    participant L as LØNEWOLF
+    participant O as Tor or Nym
+    participant N as Nodes A and B
+    participant P as Pool on mainnet
+    Y->>L: send 0.05 eth nox1...
+    L->>O: reads, one circuit per node
+    O->>N: logs, root, code hash
+    N-->>L: answers, held against each other
+    L->>L: prove the transfer on this CPU
+    L->>Y: review card, most it can cost
+    Y->>L: sign
+    L->>O: signed settle, to a private relay
+    O->>P: settle(record, proof)
+    P->>P: verify the STARK, spend two notes, add three
+    P-->>Y: the chain shows a transfer and its asset, nothing more
+```
 
 Your privacy is the other users of the pool. Wait between a deposit and a withdrawal, use round
 amounts, withdraw to a fresh account. `lonewolf guide` holds the privacy guide offline;
@@ -133,6 +188,18 @@ and two withdrawals, every balance checked to the wei.
 | `send 0.004 eth nox1...` | 3,392,801 |
 | `withdraw 0.004 eth 0x...` | 3,424,392 |
 | `withdraw 0.006 eth` | 3,375,543 |
+
+```mermaid
+%%{init: {'theme':'neutral', 'themeVariables': {'xyChart': {'plotColorPalette': '#555555'}}}}%%
+xychart-beta
+    title "Gas per step, millions, mainnet fork"
+    x-axis ["deposit", "insert", "send", "withdraw", "withdraw again"]
+    y-axis "million gas" 0 --> 4
+    bar [0.12, 3.42, 3.39, 3.42, 3.38]
+```
+
+A deposit is a plain call. Every pool transfer carries one STARK proof of 70,116 bytes, verified
+on chain in the same transaction, so insert, send and withdraw cost about the same.
 
 At a fee of 1 gwei a pool transfer costs about 0.0034 ETH.
 
