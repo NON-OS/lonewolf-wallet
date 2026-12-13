@@ -1,0 +1,94 @@
+# Security
+
+What LØNEWOLF defends against, how, and what it rests on. Each defence names the file that
+holds it.
+
+## Threat model
+
+| Adversary | Can | LØNEWOLF answer |
+|---|---|---|
+| An Ethereum node | lie about state, hide or invent logs, link requests to an IP address | two nodes for the tree root and the pool code; Tor or Nym for every request; a circuit per node |
+| The network | watch traffic, run a fake proxy, poison DNS | Tor or Nym only; the Tor port checked to be Tor; no DNS lookup on this machine |
+| A thief of the vault file | try passwords offline | Argon2id at 256 MiB and 3 passes; a vault naming less than 64 MiB or 3 passes is refused |
+| Another program as the same user | read memory or a core dump | no core file; on Linux not dumpable, so no `ptrace` and no `/proc` reading |
+| A wrong or tampered call | pay the wrong account or more than asked | every call read back against the request, reviewed, then signed only on `sign` |
+| A chain observer | read deposits, withdrawals and gas payers | the pool hides payments; two accounts keep deposits apart from transfers |
+| A hostile terminal string | inject escape sequences through chain data | outside text is cleaned before it reaches the screen |
+
+## Keys
+
+- **Origin.** The 24 words come from the randomness of this machine (`src/keys/words.rs`). They
+  carry a 12-bit tag: the first 12 bits of HMAC-SHA512 under a fixed key are fixed, so a restore
+  refuses a phrase from another wallet, which passes the tag with chance 1 in 4,096. Drawing
+  tagged words fails with chance below 2^-350 (`formal/Lonewolf/Words.lean`).
+- **Derivation.** Two secp256k1 accounts, `m/44'/60'/0'/0/0` (ethereum, deposits only) and
+  `m/44'/60'/0'/0/1` (settle, every pool transfer), and the X-Wing keys of the notes, a hybrid of
+  ML-KEM-768 and X25519.
+- **At rest.** `src/keys/vault.rs` and `src/keys/seal.rs`: Argon2id (256 MiB, 3 passes) from a
+  password of 12 characters or more, XChaCha20-Poly1305 with the cost, the salt and the account
+  as associated data. A vault naming more than 4 GiB or 64 passes is refused too, so a file
+  cannot hang the machine that opens it. Written to a new file of mode 600 in a folder of mode
+  700, synced, then linked into place; a hard link never replaces a file, so an existing vault
+  is never overwritten.
+- **In memory.** Secrets live in zeroing wrappers (`zeroize`) and are dropped after use.
+
+## Network
+
+`src/net/route.rs`, `src/net/probe.rs`, `src/net/agent.rs`:
+
+- Every request goes through Tor (SOCKS5, default 127.0.0.1:9050) or, with `--nym`, through the
+  Nym mixnet. Without either, nothing is sent; no option sends in the clear.
+- The Tor port is asked an extension of SOCKS that only Tor answers, so an SSH tunnel or another
+  proxy is never taken for Tor. `lonewolf doctor` asks check.torproject.org, through Tor, whether
+  requests leave by a Tor exit.
+- Each node gets its own circuit, so two nodes cannot join requests by their exit.
+- Hostnames resolve at the exit. The program has no DNS lookup of its own and refuses one rather
+  than ask the local resolver.
+- `--rpc` sends everything to one node of yours; a node on this machine is asked directly.
+- Transactions go to a private relay (Flashbots Protect, then MEV Blocker), not the public mempool.
+
+## Chain data
+
+- **Pool code.** Before any command reaches the chain, the code at the pool address is hashed and
+  held to `CODEHASH` in `src/pool/mod.rs`, at one node and at a second (`src/cmd/status.rs`). A
+  mismatch stops the run with nothing done.
+- **Note tree.** The tree LØNEWOLF builds from the logs must give the root the pool stores for the
+  same count, read from two nodes (`src/pool/anchor.rs`). A node that hides or invents a note is
+  refused.
+- **Units.** The unit of an asset must match the rule of the pool (`src/pool/unit.rs`).
+- **Time.** A head block past what the clock allows is refused (`src/net/number.rs`).
+- **One node.** With `--rpc`, there is no second node to ask: the two-node checks above fall back
+  to the one node named.
+
+## Signing
+
+`src/pool/check.rs` and `src/tx/`:
+
+- A deposit must pay the pool exactly the amount, and approve exactly the amount.
+- A private payment must bring nothing in and pay nothing out.
+- A withdrawal must pay exactly the amount asked, in the asset asked, to the named account.
+- No transfer pays a relayer: both fee fields must be zero, and the settle account pays the gas.
+- The review shows from, to, value, data, gas limit, fee and the most it can cost; Lean proves
+  that "most" bounds what any block can charge and that no signed fee exceeds the cap
+  (`formal/Lonewolf/Gas.lean`).
+- Signed transactions equal those Foundry signs, byte for byte (`src/tx/sign_test.rs`).
+
+## What it rests on
+
+- **The pool and its proof.** The soundness of the transfer proof, 141.4 proven bits at the
+  Johnson radius (BCIKS20, Fiat-Shamir with Keccak as a random oracle), with the arithmetic in
+  Lean; one step, DEEP with its extra challenge, is argued in NON-OS/STARKs docs/03 section 3.4
+  and has no outside review yet. The contracts are in NON-OS/shielded-pool.
+- **Cryptography.** Keccak-256, Poseidon2 over Goldilocks, secp256k1, X-Wing, Argon2id and
+  XChaCha20-Poly1305, as their published analyses state.
+- **This machine.** A compromised operating system or a keylogger defeats any wallet, LØNEWOLF
+  included.
+- **Tor and Nym.** Their anonymity, as their designs state. An observer of the whole network can
+  correlate Tor traffic by timing; `--nym` exists for that adversary.
+
+## Out of reach
+
+- The chain shows every deposit and withdrawal with its account and amount. Privacy between them
+  comes from the other users of the pool; see [privacy.md](privacy.md).
+- No external audit has been made of LØNEWOLF or of the pool. Start with amounts you can afford to
+  lose.

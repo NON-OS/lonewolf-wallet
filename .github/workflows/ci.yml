@@ -1,0 +1,87 @@
+# LØNEWOLF · the NØNOS shielded pool from a terminal
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Every platform LØNEWOLF ships for builds and passes its tests here. No job
+# holds a key, and no job reaches a chain.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: bash ci/line_ratchet.sh
+      - run: bash ci/vendor_check.sh
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, name: linux-aarch64 }
+          - { os: macos-14, name: macos-aarch64 }
+          - { os: macos-13, name: macos-x86_64 }
+          - { os: windows-2022, name: windows-x86_64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      - name: the binary runs
+        shell: bash
+        run: |
+          bin=target/release/lonewolf
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          "$bin" --version
+          "$bin" --no-color guide keys
+          "$bin" --no-color howl > /dev/null
+          # Without Tor nothing is sent, and the run says so.
+          if "$bin" --no-color status 2> err.txt; then exit 1; fi
+          grep -q "Tor is not running" err.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lonewolf-${{ matrix.name }}
+          path: |
+            target/release/lonewolf
+            target/release/lonewolf.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: rustup target add aarch64-linux-android
+      - name: build for Termux on Android, aarch64
+        run: |
+          ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$ndk/aarch64-linux-android28-clang"
+          export AR_aarch64_linux_android="$ndk/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          cargo build --locked --release --target aarch64-linux-android
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lonewolf-android-aarch64
+          path: target/aarch64-linux-android/release/lonewolf
+          if-no-files-found: error
+
+  lean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: bash ci/lean_axioms.sh

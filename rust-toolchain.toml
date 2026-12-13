@@ -1,0 +1,6 @@
+# One compiler for every build, so two builds of one commit give the same
+# bytes. Change it deliberately, with the tests and the fork run repeated.
+[toolchain]
+channel = "1.98.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

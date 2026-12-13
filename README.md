@@ -1,0 +1,181 @@
+# LØNEWOLF
+
+**The NØNOS shielded pool from a terminal.** Deposit, pay privately and withdraw on Ethereum
+mainnet. Every proof is made on your own machine, every request leaves through Tor or Nym, and
+nobody stands between you and the chain.
+
+```
+lonewolf init                      a new wallet: 24 words, a backup check, a sealed vault
+lonewolf deposit 0.1 eth           a public balance becomes a private note
+lonewolf send 0.05 eth nox1...     a private payment inside the pool
+lonewolf withdraw 0.05 eth 0x...   out of the pool, to any Ethereum account
+lonewolf explore                   a block explorer for your own account and the pool
+```
+
+There is no server, relayer or operator, and no account to open anywhere. LØNEWOLF talks to
+Ethereum nodes and to nothing else, and only through Tor or Nym.
+
+- [The pool](#the-pool)
+- [Install](#install)
+- [First private payment](#first-private-payment)
+- [What LØNEWOLF guarantees](#what-lønewolf-guarantees)
+- [What the chain sees](#what-the-chain-sees)
+- [Measured](#measured)
+- [Proved](#proved)
+- [Status](#status)
+- [Docs](#docs)
+
+## The pool
+
+| | |
+|---|---|
+| Address | `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` on Ethereum mainnet |
+| Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `41fa982`, tag `v1.0.0` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
+| Runtime code keccak | `0x98dec5f49dbffff52139d9c22261f17bfa91c7b69c701896e317bb61d6098ead` |
+| Proofs | transparent STARKs at the T2 set: 141.4 proven bits, checked in Lean, no trusted setup |
+| Notes | sealed to X-Wing keys, a post-quantum hybrid |
+| Control | no owner, admin, pause, upgrade, proxy or fee |
+| Source verified | Etherscan 19 of 19, Sourcify 19 of 19 exact_match (Poseidon2 is raw bytecode, pinned by code hash) |
+
+Before any command reaches the chain, LØNEWOLF holds the code at that address to the hash above.
+`lonewolf status` shows the check and stops if it fails. The same pool is built into NØNOS 0.9.4:
+the Shield screen of the NØNOS wallet runs the same wallet core, byte for byte
+(`ci/vendor_check.sh`).
+
+## Install
+
+From source, with the compiler `rust-toolchain.toml` names (Rust 1.98.1):
+
+```bash
+cargo install --locked --path .
+```
+
+Tor, for every command that reaches the chain:
+
+| System | Tor |
+|---|---|
+| macOS | `brew install tor && brew services start tor` |
+| Debian, Ubuntu | `sudo apt install tor` |
+| Arch | `sudo pacman -S tor && sudo systemctl start tor` |
+| Windows | Tor Browser open, then `--tor 127.0.0.1:9150` |
+| Android | Termux: `pkg install tor && tor &` |
+
+Or the Nym mixnet instead, through a local Nym client in SOCKS5 mode: `--nym` (default
+`127.0.0.1:1080`, another port with `--nym=HOST:PORT`).
+
+Then run `lonewolf doctor`. It checks the vault and its file rights, the words, the route, the
+nodes and the pool code, line by line.
+
+## First private payment
+
+```
+lonewolf init                       make the wallet; write the 24 words on paper
+lonewolf address                    the ethereum and settle accounts, and your nox1 address
+lonewolf deposit 0.1 eth            from the ethereum account into the queue of the pool
+lonewolf insert                     the queued note enters the tree
+lonewolf send 0.05 eth nox1...      a private payment
+lonewolf withdraw 0.04 eth 0x...    out of the pool, to a fresh account
+```
+
+The ethereum account only deposits. The settle account pays the gas of every pool transfer, so
+the chain never shows the depositing account sending or withdrawing; fund it from a source that
+never touched the other. The full walk-through, with what each step shows and costs, is in
+[docs/guide.md](docs/guide.md).
+
+## What LØNEWOLF guarantees
+
+- **Your words were never anywhere else.** `init` draws them from this machine, shows them once,
+  wipes them from the screen and its scrollback, and asks four back. No words or keys are
+  imported; `init --restore` takes back only words LØNEWOLF made, which carry a 12-bit tag.
+- **A stolen vault file stays closed.** Argon2id at 256 MiB and 3 passes, from a password of 12
+  characters or more, then XChaCha20-Poly1305 with the cost, the salt and the account bound as
+  associated data. Mode 600 in a folder of mode 700, never replaced, opened again before it is
+  kept.
+- **Nothing leaves outside Tor or Nym.** No clear net mode exists, and no flag makes one.
+  LØNEWOLF checks that the Tor port really is Tor, gives every node a circuit of its own, and
+  lets names resolve at the exit: the program does no DNS lookup of its own. With neither Tor nor
+  Nym running, nothing is sent.
+- **The node cannot fake the pool.** The note tree must give the root the contract stores for the
+  same count, read from two nodes; the pool code must match its hash; the unit of an asset must
+  match the contract; a block past what the clock allows is refused.
+- **Nothing is signed blind.** Every call is built, read back against what you asked for, and
+  shown with the most it can cost. A call that differs in any byte that matters is refused, and
+  nothing is signed until you type `sign`.
+- **The process keeps its secrets.** On Linux and macOS the core file limit is zero; on Linux the
+  process is not dumpable: no core file, no `ptrace`, no reading of its `/proc` files.
+
+The threat model, the assumptions and what lies out of reach are in
+[docs/security.md](docs/security.md).
+
+## What the chain sees
+
+| Step | Public | Hidden |
+|---|---|---|
+| Deposit | sender, asset, amount | who owns the note it becomes |
+| Private payment | that a transfer happened, and its asset | who paid, who was paid, how much |
+| Withdrawal | recipient, asset, amount | which deposit it came from |
+| Every request | a Tor exit or a Nym gateway | your IP address |
+
+Your privacy is the other users of the pool. Wait between a deposit and a withdrawal, use round
+amounts, withdraw to a fresh account. `lonewolf guide` holds the privacy guide offline;
+[docs/privacy.md](docs/privacy.md) gives the same guide with the reasons.
+
+## Measured
+
+`ci/fork_e2e.py` on a local anvil fork of Ethereum mainnet, against the deployed pool, on a
+4-core Intel Xeon at 2.10 GHz: two wallets, a deposit, an insert, a private payment between them
+and two withdrawals, every balance checked to the wei.
+
+| Step | Gas |
+|---|---:|
+| `deposit 0.01 eth` | 120,850 |
+| `insert` | 3,419,798 |
+| `send 0.004 eth nox1...` | 3,392,801 |
+| `withdraw 0.004 eth 0x...` | 3,424,392 |
+| `withdraw 0.006 eth` | 3,375,543 |
+
+At a fee of 1 gwei a pool transfer costs about 0.0034 ETH.
+
+## Proved
+
+| What | Where | How |
+|---|---|---|
+| An amount the pool takes is exactly the amount typed | `formal/Lonewolf/Amount.lean` | Lean 4 |
+| A shown balance never rounds up | `formal/Lonewolf/Amount.lean` | Lean 4 |
+| No signed max fee exceeds the cap, and it covers the block | `formal/Lonewolf/Gas.lean` | Lean 4 |
+| The "at most" of a review bounds what any block can charge | `formal/Lonewolf/Gas.lean` | Lean 4 |
+| The backup check picks each of the 24 places equally | `formal/Lonewolf/Words.lean` | Lean 4 |
+| Making tagged words fails with chance below 2^-350 | `formal/Lonewolf/Words.lean` | Lean 4 |
+| Block dates are right for every day of 1970 to 2105 | `formal/Lonewolf/Time.lean` | Lean 4 |
+| Signed transactions are byte for byte what Foundry signs | `src/tx/sign_test.rs` | test |
+| The wallet core is the one NØNOS ships | `ci/vendor_check.sh` | byte compare |
+
+`ci/lean_axioms.sh` builds the proofs and lists the axioms each theorem rests on: no `sorry`, no
+native code. The proofs of the pool, its circuit and its STARK are in
+[NON-OS/STARKs](https://github.com/NON-OS/STARKs) and
+[NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool).
+
+## Status
+
+- **Pre-audit.** Neither the pool nor LØNEWOLF has had an external audit. Start with amounts you
+  can afford to lose.
+- **One step of the soundness bound** (DEEP with δ, NON-OS/STARKs docs/03 section 3.4) has no
+  outside review yet.
+- **Platforms.** Built and tested on every push: Linux x86_64 and aarch64, macOS on Apple silicon
+  and Intel, Windows x86_64. Android aarch64, for Termux, is built on every push.
+
+## Docs
+
+- [Guide](docs/guide.md): install, the first wallet, deposit, insert, send, withdraw, explore,
+  and every option.
+- [Security](docs/security.md): the threat model, what each layer defends, what it assumes.
+- [Privacy](docs/privacy.md): what the chain sees and how to keep the rest apart.
+- [Verify](docs/verify.md): check the pool on chain, the build, the vendored core and the proofs
+  yourself.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
+
+The screen is drawn in black and white. `--no-color` or `NO_COLOR` turns colour off,
+`LONEWOLF_STILL=1` turns motion off, and `--json` prints one JSON document and nothing else.
+
+AGPL-3.0-or-later. Part of [NØNOS](https://github.com/NON-OS). The wolf of the mark is "Wolf
+head" by Lorc, [game-icons.net](https://game-icons.net), under CC BY 3.0; see `art/README.md`.
