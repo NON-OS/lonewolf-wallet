@@ -1,8 +1,8 @@
 // LØNEWOLF · the NØNOS shielded pool from a terminal
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The assets LØNEWOLF names: ETH, NOX and USDC on mainnet. Another token
-//! is named by its address and counted in units of the pool.
+//! The assets LØNEWOLF names: ETH, NOX and USDC on mainnet. The pool takes
+//! any ERC-20; this wallet names these three, and no other token yet.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Asset {

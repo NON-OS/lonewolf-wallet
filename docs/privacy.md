@@ -17,15 +17,15 @@ the longer notes stay in it, the larger that crowd.
 
 ## What the network sees
 
-Every read and every send goes through Tor, or through the Nym mixnet with `--nym`. A node
-sees a Tor exit, never your IP address. Each node gets a circuit of its own and each run new
-circuits, so two nodes cannot join your requests by their exit, and two runs do not share one.
-Names resolve at the exit; this machine makes no DNS lookup. With neither Tor nor Nym running,
-nothing is sent: there is no clear net mode.
+Every read and every send goes through Tor. A node sees a Tor exit, never your IP address. Each
+node gets a circuit of its own and each run new circuits, so two nodes cannot join your requests
+by their exit, and two runs do not share one. Names resolve at the exit; this machine makes no
+DNS lookup. With Tor not running, nothing is sent: there is no clear net mode.
 
 Tor protects against a node and against a local observer. An adversary who watches both your
-connection and the node can correlate traffic by timing. The Nym mixnet adds delay and cover
-traffic against that adversary, at the cost of speed.
+connection and the node can correlate traffic by timing. The Nym mixnet, an upcoming route
+(`--nym`, not yet tested on the live network), adds delay and cover traffic against that
+adversary, at the cost of speed.
 
 A node of your own (`--rpc http://127.0.0.1:8545`) is asked directly. Run that node over Tor
 too, or it fetches state in the clear.

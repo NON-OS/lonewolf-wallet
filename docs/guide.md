@@ -22,7 +22,7 @@ Install LØNEWOLF and Tor as the [README](../README.md#install) shows, then:
 lonewolf doctor
 ```
 
-Each line says what it found: the vault and its file rights, the words, the route (Tor or Nym),
+Each line says what it found: the vault and its file rights, the words, the route (Tor),
 the Tor exit as check.torproject.org sees it through Tor, the nodes and the code at the pool
 address. The run fails if any line fails.
 
@@ -141,7 +141,7 @@ then MEV Blocker), not to the public mempool. At 1 gwei a pool transfer costs ab
 |---|---|
 | `--rpc URL` | your own node, used alone: https or an .onion through Tor, or http on this machine |
 | `--tor HOST:PORT` | the SOCKS port of Tor, when not 127.0.0.1:9050 (Tor Browser: 127.0.0.1:9150) |
-| `--nym[=HOST:PORT]` | the Nym mixnet, through a local Nym client (default 127.0.0.1:1080) |
+| `--nym[=HOST:PORT]` | upcoming: the Nym mixnet through a local Nym client (default 127.0.0.1:1080); not yet tested on the live network |
 | `--home DIR` | the folder of the vault (default `~/.lonewolf`) |
 | `--max-fee-gwei G` | the most one unit of gas may cost |
 | `--speed S` | slow, normal or fast |

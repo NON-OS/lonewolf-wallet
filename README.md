@@ -1,8 +1,8 @@
 # LØNEWOLF
 
 **The NØNOS shielded pool from a terminal.** Deposit, pay privately and withdraw on Ethereum
-mainnet. Every proof is made on your own machine, every request leaves through Tor or Nym, and
-nobody stands between you and the chain.
+mainnet. Every proof is made on your own machine, every request leaves through Tor, and nobody
+stands between you and the chain.
 
 ```
 lonewolf init                      a new wallet: 24 words, a backup check, a sealed vault
@@ -13,9 +13,11 @@ lonewolf explore                   a block explorer for your own account and the
 ```
 
 There is no server, relayer or operator, and no account to open anywhere. LØNEWOLF talks to
-Ethereum nodes and to nothing else, and only through Tor or Nym.
+Ethereum nodes and to nothing else, and only through Tor.
 
+- [Why it is different](#why-it-is-different)
 - [The pool](#the-pool)
+- [Tokens](#tokens)
 - [Install](#install)
 - [First private payment](#first-private-payment)
 - [What LØNEWOLF guarantees](#what-lønewolf-guarantees)
@@ -24,6 +26,33 @@ Ethereum nodes and to nothing else, and only through Tor or Nym.
 - [Proved](#proved)
 - [Status](#status)
 - [Docs](#docs)
+
+## Why it is different
+
+Most private payment systems on Ethereum ask you to trust something: a setup ceremony whose
+secret must have been destroyed, a team that can upgrade or pause the contract, a relayer that
+sends your withdrawal, a server that builds your proof, or a security level that rests on a
+conjecture. This system removes each of them.
+
+| | A typical shielded pool | The NØNOS pool and LØNEWOLF |
+|---|---|---|
+| Proof system | pairing-based SNARK | transparent STARK, hashes only |
+| Trusted setup | a ceremony; a leaked secret forges proofs | none |
+| Security level | stated, often resting on a conjecture or a curve estimate | **141.4 bits, proven** from published bounds, arithmetic checked in Lean |
+| Hash width | 256-bit, which caps any STARK near 128 bits | 280 bits, so the proof is not capped there |
+| On chain | often a STARK wrapped in a SNARK, or a rollup | the STARK itself, verified on Ethereum in one transaction |
+| Control | owner, upgrade or pause keys are common | no owner, admin, pause, upgrade, proxy or fee, in any contract |
+| Withdrawal | often through a relayer | sent by your own settle account; no relayer, no operator |
+| Note encryption | elliptic curves | X-Wing: ML-KEM-768 with X25519, post-quantum |
+| Proving | sometimes a server | on your own CPU, 3.6 s on 4 threads |
+| Network | your IP address reaches the node | Tor only, a circuit per node, no DNS lookup on your machine |
+| Node trust | one node is believed | pool code and note tree checked against a second node |
+
+The left column describes common designs, not any one project. Every number on the right is
+measured or proved, with its command in [NON-OS/STARKs](https://github.com/NON-OS/STARKs) or below.
+
+The same wallet core runs inside an operating system: NØNOS 0.9.4 ships it in its Shield screen,
+byte for byte.
 
 ## The pool
 
@@ -41,6 +70,24 @@ Before any command reaches the chain, LØNEWOLF holds the code at that address t
 `lonewolf status` shows the check and stops if it fails. The same pool is built into NØNOS 0.9.4:
 the Shield screen of the NØNOS wallet runs the same wallet core, byte for byte
 (`ci/vendor_check.sh`).
+
+## Tokens
+
+The pool takes ETH and **any ERC-20**, with no list and no one to approve a token. Each asset has
+its own notes, so a payment hides among the notes of the same asset.
+
+- **The unit of a token is fixed on first use.** The pool reads `decimals()` once and stores the
+  step: an 18-decimal token counts in steps of 10^-9, USDC in steps of 0.001. The step never
+  changes, whatever the token reports later, so a note is always worth what it was paid in.
+- **A token that delivers less is refused.** A deposit must raise the balance of the pool by
+  exactly the amount, so a fee-on-transfer or rebasing token cannot be credited more than it
+  paid. Tokens that return no value from `transferFrom`, such as USDT, are accepted.
+- **A payout that a token refuses is never lost.** It is credited to the receiver, who can claim
+  it later.
+- **A note holds less than 2^61 units.**
+
+LØNEWOLF names three assets today: `eth`, `usdc` and `nox`. Naming any other token by its
+address is upcoming; the pool takes it already.
 
 ## Install
 
@@ -60,8 +107,10 @@ Tor, for every command that reaches the chain:
 | Windows | Tor Browser open, then `--tor 127.0.0.1:9150` |
 | Android | Termux: `pkg install tor && tor &` |
 
-Or the Nym mixnet instead, through a local Nym client in SOCKS5 mode: `--nym` (default
-`127.0.0.1:1080`, another port with `--nym=HOST:PORT`).
+**Upcoming: the Nym mixnet.** `--nym` sends every request through a local Nym client in SOCKS5
+mode (default `127.0.0.1:1080`, another port with `--nym=HOST:PORT`). The route is in the code
+and fails closed, but it has not yet been tested against the live Nym network, and unlike Tor the
+port is not yet checked to be Nym. Use Tor until it is.
 
 Then run `lonewolf doctor`. It checks the vault and its file rights, the words, the route, the
 nodes and the pool code, line by line.
@@ -108,10 +157,10 @@ The full walk-through, with what each step shows and costs, is in
   characters or more, then XChaCha20-Poly1305 with the cost, the salt and the account bound as
   associated data. Mode 600 in a folder of mode 700, synced, then linked into place: an
   existing vault is never replaced.
-- **Nothing leaves outside Tor or Nym.** No clear net mode exists, and no flag makes one.
+- **Nothing leaves outside Tor.** No clear net mode exists, and no flag makes one.
   LØNEWOLF checks that the Tor port really is Tor, gives every node a circuit of its own, and
-  lets names resolve at the exit: the program does no DNS lookup of its own. With neither Tor nor
-  Nym running, nothing is sent.
+  lets names resolve at the exit: the program does no DNS lookup of its own. With Tor not
+  running, nothing is sent.
 - **The node cannot fake the pool.** The note tree must give the root the contract stores for the
   same count, read from two nodes; the pool code must match its hash; the unit of an asset must
   match the contract; a block past what the clock allows is refused.
@@ -127,7 +176,7 @@ stops the run: nothing is sent and nothing is signed.
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
 flowchart TB
-    C["a command"] --> R["route: Tor checked to be Tor, or Nym"]
+    C["a command"] --> R["route: Tor, checked to be Tor"]
     R --> H["pool code hash, equal at two nodes"]
     H --> T["note tree gives the root the pool stores, at two nodes"]
     T --> P["proof made on this CPU"]
@@ -146,7 +195,7 @@ The threat model, the assumptions and what lies out of reach are in
 | Deposit | sender, asset, amount | who owns the note it becomes |
 | Private payment | that a transfer happened, and its asset | who paid, who was paid, how much |
 | Withdrawal | recipient, asset, amount | which deposit it came from |
-| Every request | a Tor exit or a Nym gateway | your IP address |
+| Every request | a Tor exit | your IP address |
 
 One private payment, end to end:
 
@@ -155,7 +204,7 @@ One private payment, end to end:
 sequenceDiagram
     participant Y as You
     participant L as LØNEWOLF
-    participant O as Tor or Nym
+    participant O as Tor
     participant N as Nodes A and B
     participant P as Pool on mainnet
     Y->>L: send 0.05 eth nox1...

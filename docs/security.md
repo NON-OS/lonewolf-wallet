@@ -7,8 +7,8 @@ holds it.
 
 | Adversary | Can | LØNEWOLF answer |
 |---|---|---|
-| An Ethereum node | lie about state, hide or invent logs, link requests to an IP address | two nodes for the tree root and the pool code; Tor or Nym for every request; a circuit per node |
-| The network | watch traffic, run a fake proxy, poison DNS | Tor or Nym only; the Tor port checked to be Tor; no DNS lookup on this machine |
+| An Ethereum node | lie about state, hide or invent logs, link requests to an IP address | two nodes for the tree root and the pool code; Tor for every request; a circuit per node |
+| The network | watch traffic, run a fake proxy, poison DNS | Tor only; the Tor port checked to be Tor; no DNS lookup on this machine |
 | A thief of the vault file | try passwords offline | Argon2id at 256 MiB and 3 passes; a vault naming less than 64 MiB or 3 passes is refused |
 | Another program as the same user | read memory or a core dump | no core file; on Linux not dumpable, so no `ptrace` and no `/proc` reading |
 | A wrong or tampered call | pay the wrong account or more than asked | every call read back against the request, reviewed, then signed only on `sign` |
@@ -36,8 +36,10 @@ holds it.
 
 `src/net/route.rs`, `src/net/probe.rs`, `src/net/agent.rs`:
 
-- Every request goes through Tor (SOCKS5, default 127.0.0.1:9050) or, with `--nym`, through the
-  Nym mixnet. Without either, nothing is sent; no option sends in the clear.
+- Every request goes through Tor (SOCKS5, default 127.0.0.1:9050). Without it, nothing is sent;
+  no option sends in the clear. `--nym`, upcoming, sends through a local Nym client instead; it
+  fails closed, but it is not yet tested against the live Nym network and its port is not yet
+  checked to be Nym.
 - The Tor port is asked an extension of SOCKS that only Tor answers, so an SSH tunnel or another
   proxy is never taken for Tor. `lonewolf doctor` asks check.torproject.org, through Tor, whether
   requests leave by a Tor exit.
@@ -84,7 +86,7 @@ holds it.
 - **This machine.** A compromised operating system or a keylogger defeats any wallet, LØNEWOLF
   included.
 - **Tor and Nym.** Their anonymity, as their designs state. An observer of the whole network can
-  correlate Tor traffic by timing; `--nym` exists for that adversary.
+  correlate Tor traffic by timing; the Nym route, upcoming, is meant for that adversary.
 
 ## Out of reach
 

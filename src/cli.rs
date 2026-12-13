@@ -39,7 +39,7 @@ pub struct Cli {
     /// The SOCKS port of Tor, when not 127.0.0.1:9050 (Tor Browser: 127.0.0.1:9150).
     #[arg(long, global = true, value_name = "HOST:PORT")]
     pub tor: Option<String>,
-    /// Go through the Nym mixnet, by the SOCKS5 port of a local Nym client.
+    /// Upcoming: the Nym mixnet, by the SOCKS5 port of a local Nym client.
     #[arg(long, global = true, value_name = "HOST:PORT", num_args = 0..=1, require_equals = true,
           default_missing_value = crate::net::route::NYM, conflicts_with = "tor")]
     pub nym: Option<String>,
