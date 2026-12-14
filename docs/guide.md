@@ -74,8 +74,8 @@ lonewolf deposit 1000 nox
 
 The ethereum account calls `pay` on the pool with exactly the amount; a token deposit approves
 exactly the amount first, and no more. The pool queues a commitment to a note only your keys can
-open. A deposit is public: its sender, asset and amount are on chain. Measured on a mainnet fork:
-120,850 gas for ETH.
+open. A deposit is public: its sender, asset and amount are on chain. Measured on mainnet:
+120,838 gas for ETH, 194,456 for a token after its approve of 51,080.
 
 ## Insert
 
@@ -86,7 +86,7 @@ lonewolf insert
 A queued note becomes spendable when a transfer names it and it enters the note tree. `insert`
 makes that transfer from the settle account, with a proof made on this machine. It inserts the
 oldest waiting notes, whoever they belong to: every wallet makes the same choice, so an insert
-says nothing about whose notes it moves. Measured: 3,419,798 gas.
+says nothing about whose notes it moves. Measured on mainnet: 3,562,686 gas.
 
 Do not insert a note you just paid. The chain would show your settle account inserting the note
 it just made, which links the payment to its sender. Let the transfers of other users insert it,
@@ -102,7 +102,7 @@ LØNEWOLF scans the pool for your notes, checks the tree against the root the co
 (read from two nodes), picks up to two notes, proves the transfer at the T2 set (141.4 bits of
 soundness) and shows the call for review. On chain the transfer shows the settle account that
 sent it, two nullifiers, one proof and three new commitments: not who was paid, not how much.
-Change stays inside the pool as a new note. Measured: 3,392,801 gas.
+Change stays inside the pool as a new note. Measured on mainnet: 3,523,373 to 3,555,193 gas.
 
 The payee sees the transaction that made the payment, and with it your settle account. Pay only
 people who may know it. Anyone who knows a nox1 address can also pay it a small note; that note
@@ -116,7 +116,7 @@ lonewolf withdraw 0.05 eth 0x...
 
 The pool pays the amount to the named account, which you choose. The account must be named;
 there is no default. Name a fresh account, never the one that deposited. A withdrawal is public:
-its settle account, recipient, asset and amount are on chain. Measured: 3,424,392 gas.
+its settle account, recipient, asset and amount are on chain. Measured on mainnet: 3,577,285 to 3,599,631 gas.
 
 Before the password is asked, the receiver is checked. An account of this wallet is refused
 unless `--to-self` is given, a contract or an EIP-7702 account unless `--to-contract` is given,
@@ -161,7 +161,7 @@ most the transaction can cost. Type `sign` to sign; anything else signs nothing.
 
 The fee is twice the base fee plus the tip, held to the cap. If the base fee already exceeds the
 cap less the tip, nothing is signed. A transaction goes to a private relay (Flashbots Protect,
-then MEV Blocker), not to the public mempool, with `--rpc` too. At 1 gwei a pool transfer costs about 0.0034 ETH.
+then MEV Blocker), not to the public mempool, with `--rpc` too. At 1 gwei a pool transfer costs about 0.0036 ETH.
 
 ## Every option
 

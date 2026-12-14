@@ -62,24 +62,25 @@ byte for byte.
 
 ## On mainnet
 
-On 13 December 2026 one run of LØNEWOLF, over Tor, sent nine transactions to the pool on
-Ethereum mainnet: ETH and NOX, deposit, insert, a private payment and a withdrawal. All nine
-succeeded. The screens below are from that run; its accounts, addresses and transaction hashes and the Tor
-exit are masked. The pool address is shown in full.
+On 14 December 2026 LØNEWOLF ran one full cycle on Ethereum mainnet, over Tor, typed in a
+terminal and filmed in one take: a new wallet for Bob, then Alice deposits ETH and NOX, inserts,
+pays Bob privately, and Bob withdraws to a fresh account. Eight transactions, every one status 1,
+in 18 minutes from the first deposit to the last withdrawal.
 
-| Step | Gas | Fee, ETH |
-|---|---:|---:|
-| deposit 0.002 ETH | 120,826 | 0.000008 |
-| insert | 3,398,570 | 0.000247 |
-| private payment, 0.001 ETH | 3,393,364 | 0.000235 |
-| withdraw 0.0005 ETH | 3,407,864 | 0.000288 |
-| NOX approve | 51,080 | 0.000006 |
-| NOX deposit 1,000 | 171,804 | 0.000016 |
-| NOX insert | 3,373,925 | 0.000329 |
-| NOX private payment, 400 | 3,370,413 | 0.000412 |
-| NOX withdraw 150 | 3,424,144 | 0.000427 |
+| Step | Block | Gas | Fee, ETH | |
+|---|---:|---:|---:|---|
+| deposit 0.005 ETH | 26,628,473 | 120,838 | 0.000011 | [tx](https://etherscan.io/tx/0xfd2291f92115f5071f562f8885008367849b3cb9c5c23bdd9979ad9827d27ea4) |
+| NOX approve | 26,628,485 | 51,080 | 0.000005 | [tx](https://etherscan.io/tx/0xfdff9abc467d06b4c9b5812195a9ecf0f603adc9be92656b510f746ce744799d) |
+| deposit 1,000 NOX | 26,628,488 | 194,456 | 0.000016 | [tx](https://etherscan.io/tx/0x7df21e899785c0a8662945a96920c0e2aa6aa785395c98138ef69e492e406e9d) |
+| insert | 26,628,497 | 3,562,686 | 0.000295 | [tx](https://etherscan.io/tx/0xaabc4c1997f8f13ac348e90bad838bfbad1511d118bafc4358493209ed7aa7a1) |
+| private payment, 0.003 ETH | 26,628,514 | 3,523,373 | 0.000280 | [tx](https://etherscan.io/tx/0xb4c6bf4dcfecfc178f38b7430568b2f24a036f65465c06f5421a6a41c2acd4b4) |
+| private payment, 400 NOX | 26,628,528 | 3,555,193 | 0.000401 | [tx](https://etherscan.io/tx/0x7a56559630343ca2e822da4dccad402ed20ff55e24e285ac83de71868ea95612) |
+| withdraw 0.002 ETH | 26,628,556 | 3,599,631 | 0.000312 | [tx](https://etherscan.io/tx/0xf6d3eff944b3b3f7608fbb61d4432ffb29d25ecaf26396c6e39f02df3ba15c2c) |
+| withdraw 150 NOX | 26,628,562 | 3,577,285 | 0.000300 | [tx](https://etherscan.io/tx/0xdab336ed55ac4d7132a7da9785e5b5569e049d46ec5dce6c03b0d4f3a942cbb0) |
 
-Total fees: 0.001969 ETH, as the run recorded them.
+Total fees: 0.00162 ETH. The fresh account received exactly 0.002 ETH and 150 NOX. Gas and fees
+are read back from the eight receipts. The screens below are from that run; only the 24 words
+of the new wallet and the home folder are masked.
 
 `lonewolf doctor` checks the installation from the vault to the pool, line by line.
 
@@ -111,12 +112,12 @@ The receiving wallet: its public accounts, and what it holds in the pool.
 | | |
 |---|---|
 | Address | `0xaFd32F7b0E40844257853473602F8Cb6570E21E2` on Ethereum mainnet |
-| Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `cbbec04` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
+| Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `714ac3c` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
 | Runtime code keccak | `0xc02f623fcf36bf36df1e2dc010e27ac8605bbe9242e35564816f2f90d49a4480` |
 | Proofs | transparent STARKs at the T2 set: 141.4 bits of soundness, arithmetic checked in Lean, no trusted setup |
 | Notes | sealed to X-Wing keys, a post-quantum hybrid |
 | Control | no owner, admin, pause, upgrade, proxy or fee |
-| Source verified | Etherscan 19 of 19, Sourcify 19 of 19 exact_match (Poseidon2 is raw bytecode, pinned by code hash) |
+| Source verified | Etherscan 19 of 19, Sourcify 19 of 19 (entry and ShieldedPool match but for the metadata section); Poseidon2 is raw bytecode, pinned by code hash |
 
 Before any command reaches the chain, LØNEWOLF holds the code at that address to the hash above.
 `lonewolf status` shows the check and stops if it fails. The same pool is built into NØNOS 0.9.4:
@@ -146,19 +147,20 @@ address is upcoming; the pool takes it already.
 From the signed tag, with the compiler `rust-toolchain.toml` names (Rust 1.98.1):
 
 ```bash
-git clone https://github.com/NON-OS/lonewolf && cd lonewolf
+git clone https://github.com/NON-OS/lonewolf-wallet && cd lonewolf-wallet
 ssh-keygen -lf allowed_signers
-git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.0.0
-git rev-parse 'v1.0.0^{}'
-git checkout v1.0.0
+git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.1.0
+git rev-parse 'v1.1.0^{}'
+git checkout v1.1.0
 cargo install --locked --path .
 ```
 
 `allowed_signers` holds the release key, fingerprint
 `SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`; check that fingerprint against one from
 another place. `verify-tag` must print `Good "git" signature for ekisanon@proton.me`, and
-`git rev-parse` must print the published commit of the release,
-`11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991` for `v1.0.0`.
+`git rev-parse` must print the commit published for the release in
+[docs/verify.md](docs/verify.md#0-the-source-you-build). `v1.0.0` is for the pool before this one; use
+`v1.1.0` or later.
 [docs/verify.md](docs/verify.md) has the rest.
 
 Tor, for every command that reaches the chain:
@@ -221,7 +223,7 @@ The full walk-through, with what each step shows and costs, is in
 ## What LØNEWOLF guarantees
 
 - **Your words were never anywhere else.** `init` draws them from this machine, shows them once,
-  wipes them from the screen and its scrollback, and asks four back. No words or keys are
+  wipes them from the screen and its scrollback, and asks eight back. No words or keys are
   imported; `init --restore` takes back only words LØNEWOLF made, which carry a 12-bit tag.
 - **A stolen vault file stays closed.** Argon2id at 256 MiB and 3 passes, from a password of 12
   characters or more, then XChaCha20-Poly1305 with the cost, the salt and the account bound as
@@ -299,37 +301,37 @@ sequenceDiagram
 ```
 
 Your privacy is the other users of the pool, and today they are few: the pool on mainnet has
-seen one public test run. Wait between a deposit and a withdrawal, use round amounts, withdraw
+seen one public run, the filmed cycle above. Wait between a deposit and a withdrawal, use round amounts, withdraw
 to a fresh account. `lonewolf guide` holds the privacy guide offline;
 [docs/privacy.md](docs/privacy.md) gives the same guide with the reasons.
 
 ## Measured
 
-`ci/fork_e2e.py` on a local anvil fork of Ethereum mainnet, against the deployed pool, on a
-4-core Intel Xeon at 2.10 GHz: two wallets, a deposit, an insert, a private payment between them
-and two withdrawals, every balance checked to the wei.
+On mainnet, from the eight receipts above:
 
 | Step | Gas |
 |---|---:|
-| `deposit 0.01 eth` | 120,850 |
-| `insert` | 3,419,798 |
-| `send 0.004 eth nox1...` | 3,392,801 |
-| `withdraw 0.004 eth 0x...` | 3,424,392 |
-| `withdraw 0.006 eth 0x... --to-self` | 3,375,543 |
+| deposit, ETH | 120,838 |
+| deposit, a token (after its approve, 51,080) | 194,456 |
+| insert | 3,562,686 |
+| private payment | 3,523,373 to 3,555,193 |
+| withdrawal | 3,577,285 to 3,599,631 |
 
 ```mermaid
 %%{init: {'theme':'neutral', 'themeVariables': {'xyChart': {'plotColorPalette': '#555555'}}}}%%
 xychart-beta
-    title "Gas per step, millions, mainnet fork"
-    x-axis ["deposit", "insert", "send", "withdraw", "withdraw again"]
+    title "Gas per step, millions, Ethereum mainnet"
+    x-axis ["deposit ETH", "deposit NOX", "insert", "send ETH", "send NOX", "withdraw ETH", "withdraw NOX"]
     y-axis "million gas" 0 --> 4
-    bar [0.12, 3.42, 3.39, 3.42, 3.38]
+    bar [0.12, 0.19, 3.56, 3.52, 3.56, 3.60, 3.58]
 ```
 
-A deposit is a plain call. Every pool transfer carries one STARK proof of 70,116 bytes, verified
-on chain in the same transaction, so insert, send and withdraw cost about the same.
+A deposit is a plain call. Every pool transfer carries one STARK proof, 72,260 to 73,732 bytes
+in these five, verified on chain in the same transaction, so insert, send and withdraw cost
+about the same: at a fee of 1 gwei, about 0.0036 ETH.
 
-At a fee of 1 gwei a pool transfer costs about 0.0034 ETH.
+`ci/fork_e2e.py` runs the same cycle on a local anvil fork of mainnet against the deployed pool,
+with two wallets and every balance checked to the wei ([docs/verify.md](docs/verify.md)).
 
 ## Proved
 
@@ -354,7 +356,7 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 - **Pre-audit.** Neither the pool nor LØNEWOLF has had an external audit. Start with amounts you
   can afford to lose.
-- **A small crowd.** The pool on mainnet has seen one public test run. Until many people use it,
+- **A small crowd.** The pool on mainnet has seen one public run, the filmed cycle. Until many people use it,
   a deposit and a withdrawal are easy to pair.
 - **One step of the soundness bound** (DEEP with δ, NON-OS/STARKs docs/03 section 3.4) has no
   outside review yet.
@@ -366,6 +368,8 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 ## Docs
 
+- [Black paper](docs/LONEWOLF-blackpaper.pdf): LØNEWOLF in fifteen pages: the design, the threat model, a guide,
+  the mainnet pool and its first cycle, and its sources.
 - [Guide](docs/guide.md): install, the first wallet, deposit, insert, send, withdraw, explore,
   and every option.
 - [Security](docs/security.md): the threat model, what each layer defends, what it assumes.

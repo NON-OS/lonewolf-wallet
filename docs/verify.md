@@ -11,12 +11,12 @@ of this repository, with the fingerprint
 got from another place before you trust the file.
 
 ```
-git clone https://github.com/NON-OS/lonewolf
-cd lonewolf
+git clone https://github.com/NON-OS/lonewolf-wallet
+cd lonewolf-wallet
 ssh-keygen -lf allowed_signers
-git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.0.0
-git rev-parse 'v1.0.0^{}'
-git checkout v1.0.0
+git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.1.0
+git rev-parse 'v1.1.0^{}'
+git checkout v1.1.0
 cargo install --locked --path .
 ```
 
@@ -25,8 +25,10 @@ SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`. `git rev-parse` prints the 
 names; it must equal the commit published with the release:
 
 ```
-v1.0.0  11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991
+v1.0.0  11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991  the pool before this one
 ```
+
+`v1.0.0` names the pool `0x5a9f8258...6249DF`, which no wallet uses now; take `v1.1.0` or later.
 
 `ci/release_build.sh` builds the binary with the compiler of `rust-toolchain.toml`, `--locked`,
 the time of the commit as `SOURCE_DATE_EPOCH`, and the paths of the checkout and of the cargo

@@ -8,8 +8,8 @@ the rest apart. `lonewolf guide` prints the same advice in the terminal.
 ## The crowd is small today
 
 A note hides among the notes of the same asset in the pool, and among the accounts that use it.
-Today that crowd is small: the pool on mainnet has seen one public test run, the one in the
-README. Until many people use it, timing and amounts can link a deposit to a withdrawal with
+Today that crowd is small: the pool on mainnet has seen one public run, the filmed cycle in
+the README. Until many people use it, timing and amounts can link a deposit to a withdrawal with
 little effort. Read the rest of this page as what the design gives once the pool is busy, not
 as what it gives today.
 

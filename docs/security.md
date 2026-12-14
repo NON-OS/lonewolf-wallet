@@ -50,6 +50,11 @@ holds it.
 - A node sees which accounts it is asked about. The ethereum account and the settle account are
   asked about on separate circuits, and the whole waiting queue of the pool is read, not only
   the notes of this wallet.
+- Reads go to the public nodes in `src/net/hosts.rs`, today `ethereum-rpc.publicnode.com` and
+  `rpc.mevblocker.io`, the two that answered every read over four fresh Tor circuits in a test
+  of nineteen. A public node is many servers behind one name, and one a block behind may refuse a
+  block it does not hold yet; a refused read is asked again after 0.5, 1, 2 and 4 seconds before
+  the refusal stops the command (`src/net/patient.rs`).
 - `--rpc` sends every read to one node of yours; a node on this machine is asked directly.
 - Transactions go to a private relay (Flashbots Protect, then MEV Blocker), not the public
   mempool, with `--rpc` too.
@@ -114,8 +119,8 @@ holds it.
 ## Out of reach
 
 - The chain shows every deposit and withdrawal with its account and amount. Privacy between them
-  comes from the other users of the pool, and today they are few: one public test run on
-  mainnet. See [privacy.md](privacy.md).
+  comes from the other users of the pool, and today they are few: one public run on mainnet,
+  the filmed cycle. See [privacy.md](privacy.md).
 - Every insert, payment and withdrawal of a wallet is sent by its one settle account, so they
   are linked to each other in public, and a payee sees the settle account of the payer.
 - Anyone who knows a nox1 address can pay it a small note, which is public in the queue.
