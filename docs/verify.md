@@ -25,6 +25,7 @@ SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`. `git rev-parse` prints the 
 names; it must equal the commit published with the release:
 
 ```
+v1.1.0  9a7beee749fcf5a49d44e7d8361950929178e8928551ed2b20cb4786db3f2a10  the pool 0xaFd32F7b...E21E2
 v1.0.0  11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991  the pool before this one
 ```
 
