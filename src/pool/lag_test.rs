@@ -1,9 +1,9 @@
 // LØNEWOLF · the NØNOS shielded pool from a terminal
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A second node one block behind the first, with a payment in that last
-//! block: the read waits for it and passes once it holds the block, and
-//! is refused while it never does.
+//! A second node five blocks behind the first, with a payment in the block
+//! a sync reads to, three under the head: the read waits for it and passes
+//! once it holds the block, and is refused while it never does.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -21,7 +21,7 @@ use crate::net::fake_node::serve;
 use crate::net::reply::quantity;
 use crate::net::Rpc;
 
-/// Three payments, the last in the head block of the first node.
+/// Three payments, the last in the block a sync reads to.
 fn chain() -> (String, Pool, Vec<Value>, u64) {
     let words = crate::keys::words::fresh().unwrap().to_string();
     let other = Keys::from_seed(&Phrase::generate(24).unwrap().seed("").unwrap(), 0).unwrap();
@@ -30,14 +30,14 @@ fn chain() -> (String, Pool, Vec<Value>, u64) {
     let mut queued = Vec::new();
     for index in 0..3u64 {
         let p = pay(&other.address().unwrap(), &ETH, 1).unwrap();
-        let block = if index == 2 { head } else { FROM_BLOCK.wrapping_add(1) };
+        let block = if index == 2 { head.wrapping_sub(3) } else { FROM_BLOCK.wrapping_add(1) };
         logs.push(pay_log_in(block, &Paid { index, cm: p.cm, asset: ETH, payment: p.payment }));
         queued.push(p.cm);
     }
     (words, Pool { count: 0, tail: 3, roots: vec![Tree::default().root()], queued }, logs, head)
 }
 
-/// A node one block behind `head` until it has been asked its head block
+/// A node five blocks behind `head` until it has been asked its head block
 /// `catch_up` times.
 fn behind(pool: Pool, logs: Vec<Value>, head: u64, catch_up: usize) -> String {
     let asked = Arc::new(AtomicUsize::new(0));
@@ -45,7 +45,7 @@ fn behind(pool: Pool, logs: Vec<Value>, head: u64, catch_up: usize) -> String {
         if ask["method"] == "eth_blockNumber" {
             asked.fetch_add(1, Ordering::Relaxed);
         }
-        let at = if asked.load(Ordering::Relaxed) >= catch_up { head } else { head.wrapping_sub(1) };
+        let at = if asked.load(Ordering::Relaxed) >= catch_up { head } else { head.wrapping_sub(5) };
         let held: Vec<Value> =
             logs.iter().filter(|l| quantity(&l["blockNumber"]).is_some_and(|b| b <= u128::from(at))).cloned().collect();
         let seen = Pool { tail: if at == head { pool.tail } else { 2 }, ..pool.clone() };

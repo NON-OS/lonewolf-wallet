@@ -11,6 +11,7 @@ use shielded_pool_core::record::Record;
 use shielded_pool_core::scan::{Paid, Settled};
 use stark8::keccak::keccak256;
 
+use super::forged_at::{pool_at, within};
 use super::{FROM_BLOCK, POOL};
 use crate::cmd::read::selector;
 use crate::keys::seal::{hex, unhex};
@@ -104,9 +105,10 @@ pub fn reply(pool: &Pool, logs: (&[Value], &[Value]), head: u64, ask: &Value) ->
         match ask["method"].as_str().unwrap() {
             "eth_chainId" => json!("0x1"),
             "eth_blockNumber" => json!(format!("0x{head:x}")),
-            "eth_getLogs" if params[0]["topics"][0] == pay_topic.as_str() => json!(logs.0),
-            "eth_getLogs" => json!(logs.1),
+            "eth_getLogs" if params[0]["topics"][0] == pay_topic.as_str() => json!(within(logs.0, &params[0])),
+            "eth_getLogs" => json!(within(logs.1, &params[0])),
             "eth_call" => {
+                let pool = &pool_at(pool, logs, &params[1]);
                 let data = unhex(params[0]["data"].as_str().unwrap().trim_start_matches("0x")).unwrap();
                 let to = params[0]["to"].as_str().unwrap().to_ascii_lowercase();
                 let multi = to == format!("0x{}", hex(&super::multicall::MULTICALL3));
