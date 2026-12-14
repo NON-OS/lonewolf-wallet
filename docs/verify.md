@@ -142,7 +142,7 @@ bash ci/lean_axioms.sh
 | `Words.lean` | the backup quiz picks each word evenly; drawing tagged words fails with chance below 2^-350 |
 
 The soundness of the transfer proof itself, 141.4 bits, has its arithmetic checked in Lean in
-NON-OS/STARKs; one step, DEEP with its extra challenge, has no outside review yet.
+NON-OS/STARKs.
 
 ## 5. Against a fork of mainnet
 

@@ -107,8 +107,7 @@ holds it.
 
 - **The pool and its proof.** The soundness of the transfer proof, 141.4 bits at the
   Johnson radius (BCIKS20, Fiat-Shamir with Keccak as a random oracle), with the arithmetic in
-  Lean; one step, DEEP with its extra challenge, is argued in NON-OS/STARKs docs/03 section 3.4
-  and has no outside review yet. The contracts are in NON-OS/shielded-pool.
+  Lean. The contracts are in NON-OS/shielded-pool.
 - **Cryptography.** Keccak-256, Poseidon2 over Goldilocks, secp256k1, X-Wing, Argon2id and
   XChaCha20-Poly1305, as their published analyses state.
 - **This machine.** A compromised operating system or a keylogger defeats any wallet, LØNEWOLF

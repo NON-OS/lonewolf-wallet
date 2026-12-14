@@ -102,8 +102,6 @@ insert, private payment and two withdrawals, every balance exact.
 - The crowd is small: one public cycle on this pool so far.
 - Reads over Tor rest on two public nodes. A light client is next.
 - The Nym route fails closed but is not yet tested against the live Nym network.
-- One step of the soundness bound (DEEP with δ, NON-OS/STARKs docs/03 section 3.4) has no
-  outside review yet.
 
 ## v1.0.0, 2026-12-13
 

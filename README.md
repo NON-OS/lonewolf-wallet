@@ -44,7 +44,7 @@ sends a transfer is public, and the crowd a note hides in is small today
 |---|---|---|
 | Proof system | pairing-based SNARK | transparent STARK, hashes only |
 | Trusted setup | a ceremony; a leaked secret forges proofs | none |
-| Security level | stated, often resting on a conjecture or a curve estimate | **141.4 bits of soundness** from published bounds, arithmetic checked in Lean; one step awaits outside review ([Status](#status)) |
+| Security level | stated, often resting on a conjecture or a curve estimate | **141.4 bits of soundness** from published bounds, arithmetic checked in Lean |
 | Hash width | 256-bit, which caps any STARK near 128 bits | 280 bits, so the proof is not capped there |
 | On chain | often a STARK wrapped in a SNARK, or a rollup | the STARK itself, verified on Ethereum in one transaction |
 | Control | owner, upgrade or pause keys are common | no owner, admin, pause, upgrade, proxy or fee, in any contract |
@@ -375,8 +375,6 @@ native code. The proofs of the pool, its circuit and its STARK are in
   can afford to lose.
 - **A small crowd.** The pool on mainnet has seen one public run, the filmed cycle. Until many people use it,
   a deposit and a withdrawal are easy to pair.
-- **One step of the soundness bound** (DEEP with δ, NON-OS/STARKs docs/03 section 3.4) has no
-  outside review yet.
 - **Platforms.** Built and tested on every push and pull request: Linux x86_64 and aarch64, macOS on Apple silicon
   and Intel, Windows x86_64. Android aarch64, for Termux, is built on every push and pull
   request. `ci/release_build.sh` builds a binary that holds no path of the machine it was built
