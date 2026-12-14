@@ -25,5 +25,9 @@ pub fn within(logs: &[Value], filter: &Value) -> Vec<Value> {
 pub fn pool_at(pool: &Pool, (pays, transfers): (&[Value], &[Value]), at: &Value) -> Pool {
     let Some(at) = number(at) else { return pool.clone() };
     let later = |l: &[Value]| l.iter().filter(|x| number(&x["blockNumber"]).is_some_and(|b| b > at)).count() as u64;
-    Pool { tail: pool.tail.saturating_sub(later(pays)), count: pool.count.saturating_sub(later(transfers)), ..pool.clone() }
+    Pool {
+        tail: pool.tail.saturating_sub(later(pays)),
+        count: pool.count.saturating_sub(later(transfers)),
+        ..pool.clone()
+    }
 }
