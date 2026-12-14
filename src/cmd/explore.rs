@@ -58,7 +58,12 @@ pub fn account(c: &mut Ctx, who: &[u8; 20]) -> Result<(), String> {
         _ => String::from("an account"),
     };
     panel::row("kind", &kind);
-    panel::row("sent", &format!("{nonce} transactions"));
+    // A contract starts at nonce 1 and counts only the contracts it creates.
+    let contract = code_len > 0 && !code.as_str().is_some_and(|s| s.starts_with("0xef0100"));
+    match contract {
+        true => panel::row("created", &format!("{} contracts", nonce.saturating_sub(1))),
+        false => panel::row("sent", &format!("{nonce} transactions")),
+    }
     for a in KNOWN {
         let held = if a.address == [0; 20] {
             eth_balance(&mut c.rpc, who)?
