@@ -15,6 +15,7 @@ pub fn titled(command: &Command) -> (&'static str, &'static str) {
         Command::Claim { .. } => ("CLAIM", "a payout the pool holds for an account that refused it"),
         Command::Insert => ("INSERT", "pending notes into the tree, so they can be spent"),
         Command::Status => ("STATUS", "the pool on chain, its code checked"),
+        Command::Notes => ("NOTES", "each note in the tree and the nullifier that spends it"),
         Command::Explore { .. } => ("EXPLORER", "blocks, transactions, addresses and the pool"),
         _ => ("LØNEWOLF", "the NØNOS shielded pool"),
     }

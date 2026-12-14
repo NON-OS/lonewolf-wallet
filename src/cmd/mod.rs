@@ -13,6 +13,7 @@ mod explore_log;
 mod explore_tx;
 mod guide;
 mod guide_text;
+mod held;
 mod home;
 mod init;
 mod init_show;
@@ -116,6 +117,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
         Command::Claim { to, asset } => claim::run(&mut c, to, asset),
         Command::Insert => pay::insert(&mut c),
         Command::Status => status::run(&mut c),
+        Command::Notes => held::run(&mut c),
         Command::Explore { what, target } => explore::run(&mut c, what, target.as_deref()),
         _ => Ok(()),
     }

@@ -10,6 +10,7 @@ stands between you and the chain.
 lonewolf init                      a new wallet: 24 words, a backup check, a sealed vault
 lonewolf deposit 0.1 eth           a public balance becomes a private note
 lonewolf send 0.05 eth nox1...     a private payment inside the pool
+lonewolf notes                     each note and the nullifier that spends it, to watch on chain
 lonewolf withdraw 0.05 eth 0x...   out of the pool, to any Ethereum account
 lonewolf explore                   a block explorer for your own account and the pool
 ```

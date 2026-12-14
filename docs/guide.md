@@ -139,6 +139,7 @@ receiver.
 ```
 lonewolf balance                 what this wallet holds, public and private
 lonewolf status                  the pool: its code checked, its count, queue and stake
+lonewolf notes                   each note in the tree and the nullifier that spends it
 lonewolf explore                 your account: balances, transfers, delegation
 lonewolf explore tx 0x...        a transaction, its fee and every event, named
 lonewolf explore address 0x...   any account

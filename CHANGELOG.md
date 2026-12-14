@@ -18,6 +18,9 @@ findings are in [docs/review.md](docs/review.md).
   is checked against a second node, and `balance` marks itself unverified.
 - **A stale proof says what to do (NS-19).** When another transfer moved the pool first, the
   gas estimate names it and says to run the same command again; nothing was signed.
+- **`lonewolf notes`.** Each note in the tree with its leaf and the nullifier that spends it,
+  the key of `spent(bytes32)` on the pool. Why: a note published by its nullifier can be
+  watched on chain by anyone, as the notes of the challenge are.
 - **Argon2 wipes its memory (NS-15).** Its `zeroize` feature is on.
 - **Docs.** The review, and the freeze risk of USDC (NOX has none).
 

@@ -18,6 +18,8 @@ mod forged_test;
 mod lag_test;
 pub mod multicall;
 #[cfg(test)]
+mod nullifier_test;
+#[cfg(test)]
 mod smuggle_spend_test;
 #[cfg(test)]
 mod smuggle_test;

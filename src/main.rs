@@ -6,6 +6,7 @@
 //! machine and every call is read back byte for byte before it is signed.
 
 mod cli;
+mod cli_style;
 mod cmd;
 mod keys;
 mod net;

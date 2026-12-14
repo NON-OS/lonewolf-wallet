@@ -5,21 +5,9 @@
 
 use std::path::PathBuf;
 
-use clap::builder::styling::{Color, RgbColor, Style, Styles};
 use clap::{Parser, Subcommand};
 
-const fn ink(r: u8, g: u8, b: u8) -> Style {
-    Style::new().fg_color(Some(Color::Rgb(RgbColor(r, g, b))))
-}
-
-const STYLES: Styles = Styles::styled()
-    .header(ink(255, 255, 255).bold())
-    .usage(ink(255, 255, 255).bold())
-    .literal(ink(238, 238, 238).bold())
-    .placeholder(ink(132, 132, 132))
-    .valid(ink(238, 238, 238))
-    .invalid(ink(255, 255, 255).bold())
-    .error(ink(255, 255, 255).bold());
+use crate::cli_style::STYLES;
 
 #[derive(Parser)]
 #[command(
@@ -110,6 +98,8 @@ pub enum Command {
     Insert,
     /// The pool on chain: its code checked, its count, queue and stake.
     Status,
+    /// Each note in the tree with the nullifier that spends it, to watch on chain.
+    Notes,
     /// A block explorer: me, tx HASH, address 0x..., block [N], pool.
     Explore {
         #[arg(default_value = "me")]
