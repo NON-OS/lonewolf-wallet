@@ -17,6 +17,10 @@ mod forged_test;
 #[cfg(test)]
 mod lag_test;
 pub mod multicall;
+#[cfg(test)]
+mod smuggle_spend_test;
+#[cfg(test)]
+mod smuggle_test;
 pub mod unit;
 
 /// The pool, deployed from NON-OS/shielded-pool commit 714ac3c (source
