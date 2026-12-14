@@ -25,26 +25,35 @@ impl Rpc {
     /// node answers, the read stops: a check that one node alone could
     /// skip, by making the others fail, is no check.
     pub fn second(&mut self, method: &str, params: Value) -> Result<Option<Value>, String> {
+        let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
+        self.second_raw(&body)?.map(|(_, reply)| result(&reply)).transpose()
+    }
+
+    /// The reply of another node on mainnet to `body`, as `second` asks it,
+    /// with the place of that node in the route.
+    pub(super) fn second_raw(&mut self, body: &str) -> Result<Option<(usize, Vec<u8>)>, String> {
         let n = self.read.len();
         if n < 2 {
             return Ok(None);
         }
-        let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
         for turn in 1..n {
             let i = self.at.wrapping_add(turn).checked_rem(n).unwrap_or(0);
             if !self.on_chain(i) {
                 continue;
             }
             let url = self.read.get(i).cloned().unwrap_or_default();
-            if let Ok(reply) = self.post(&url, &body) {
-                if !refused(&reply) {
-                    if let Ok(v) = result(&reply) {
-                        return Ok(Some(v));
-                    }
+            if let Ok(reply) = self.post(&url, body) {
+                if !refused(&reply) && result(&reply).is_ok() {
+                    return Ok(Some((i, reply)));
                 }
             }
         }
         Err(String::from(ALONE))
+    }
+
+    /// The result node `i` of the route gives to `body`.
+    pub(super) fn ask_node(&self, i: usize, body: &str) -> Result<Value, String> {
+        result(&self.post(&self.read.get(i).cloned().unwrap_or_default(), body)?)
     }
 
     /// The same nodes over fresh circuits, asking first another node than

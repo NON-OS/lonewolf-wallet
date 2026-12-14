@@ -7,7 +7,7 @@ holds it.
 
 | Adversary | Can | LØNEWOLF answer |
 |---|---|---|
-| An Ethereum node | lie about state, hide or invent logs, link requests to an IP address | two nodes for the tree root and the pool code; Tor for every request; a circuit per node |
+| An Ethereum node | lie about state, hide or invent logs, link requests to an IP address | two nodes for the tree root, the pool logs and the pool code; Tor for every request; a circuit per node |
 | The network | watch traffic, run a fake proxy, poison DNS | Tor only; the Tor port checked to be Tor; no DNS lookup on this machine |
 | A thief of the vault file | try passwords offline | Argon2id at 256 MiB and 3 passes; a vault naming less than 64 MiB or 3 passes is refused |
 | Another program as the same user | read memory or a core dump | no core file; on Linux not dumpable, so no `ptrace` and no `/proc` reading |
@@ -61,7 +61,16 @@ holds it.
   mismatch stops the run with nothing done.
 - **Note tree.** The tree LØNEWOLF builds from the logs must give the root the pool stores for the
   same count, read from two nodes (`src/pool/anchor.rs`). A node that hides or invents a note is
-  refused.
+  refused. The root, the count and the oldest 64 waiting payments are read in one `eth_call`
+  of Multicall3 per node, at one block, and every word is held to what the wallet built.
+- **Logs.** A node can rewrite what the root, count and queue do not cover: a nullifier or a
+  sealed note in a transfer, or a payment past the 64 checked. So every page of pool logs the
+  wallet reads is asked of a second node too, the same pages for every wallet, and a Keccak-256
+  digest of the logs in chain order must match (`src/net/agree.rs`); the counts of transfers
+  and payments must match as well. A second node a block or two behind is waited for, up to
+  half a minute: a page is asked of it again once its head holds the last block of the page, a
+  count once more after each wait. A difference that remains stops the read before anything is
+  shown or signed.
 - **Units.** The unit of an asset must match the rule of the pool (`src/pool/unit.rs`).
 - **Time.** A head block past what the clock allows is refused (`src/net/number.rs`).
 - **One node.** With `--rpc`, there is no second node to ask: the two-node checks above fall back
@@ -80,6 +89,14 @@ holds it.
   that "most" bounds what any block can charge and that no signed fee exceeds the cap
   (`formal/Lonewolf/Gas.lean`).
 - Signed transactions equal those Foundry signs, byte for byte (`src/tx/sign_test.rs`).
+- Before a signed transaction leaves, its hash is printed and a marker is written whole to the
+  wallet folder, synced and renamed into place (`src/tx/pending.rs`). Until its nonce is mined
+  the wallet signs nothing else for the account, and `--replace` takes the same nonce. A marker
+  that cannot be read stops the wallet as a marker does. There is no signal handler: a run
+  stopped by Ctrl-C or killed at any step leaves either nothing signed or a marker naming every
+  transaction a node may hold, as `src/tx/kill_test.rs` checks for both signals.
+- A transaction is called replaced or dropped, and its marker removed, only when a second node
+  also holds no receipt and counts the nonce past it; otherwise the marker stays.
 
 ## What it rests on
 

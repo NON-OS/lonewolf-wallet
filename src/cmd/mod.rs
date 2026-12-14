@@ -18,7 +18,7 @@ mod init;
 mod init_show;
 mod init_words;
 mod notes;
-mod open;
+pub mod open;
 mod pay;
 pub mod read;
 mod receiver;

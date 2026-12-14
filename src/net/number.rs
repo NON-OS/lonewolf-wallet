@@ -43,7 +43,8 @@ impl Rpc {
 
     /// A request of the wallet core: kept on the node that answered last once
     /// one has, so one read of the pool never mixes nodes; a head block
-    /// past the clock is refused.
+    /// past the clock is refused, and logs and counts of the pool are held
+    /// to a second node.
     pub(super) fn ask_chain(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
         let reply = if self.answered { self.ask_pinned(body)? } else { self.ask_raw(body)? };
         let reply = canonical(&reply)?;
@@ -51,6 +52,10 @@ impl Rpc {
         if asks_head {
             let head = result(&reply).ok().as_ref().and_then(quantity).unwrap_or(u128::MAX);
             sane(u64::try_from(head).unwrap_or(u64::MAX))?;
+        }
+        if let Err(why) = self.agreed(body, &reply) {
+            self.disagreed = Some(why.clone());
+            return Err(why);
         }
         Ok(reply)
     }

@@ -5,7 +5,8 @@
 //! there are two. While no receipt comes, the nonce of the account is
 //! watched: once it moves past the transaction and still no node holds a
 //! receipt of this hash, another transaction took the nonce, and this one
-//! will never land.
+//! will never land; where the route has two nodes, both must say so before
+//! the marker goes.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -41,6 +42,15 @@ pub fn follow(id: &mut Rpc, hash: &str, from: &[u8; 20], nonce: u64, dir: &Path)
         let latest = id.number("eth_getTransactionCount", json!([checksummed(from), "latest"])).unwrap_or(0);
         let moved = latest > u128::from(nonce);
         if moved && id.call("eth_getTransactionReceipt", json!([hash])).is_ok_and(|r| r.is_null()) {
+            if !dropped_at_second(id, hash, from, nonce) {
+                meter::clear();
+                return Err(format!(
+                    "One node says another transaction took nonce {nonce} and holds no receipt of this one; \
+                     a second node does not agree. Whether it landed is unknown, so the wallet still \
+                     counts it as waiting.\n{}",
+                    advice(hash, &checksummed(from), nonce)
+                ));
+            }
             pending::clear(dir, from);
             meter::clear();
             return Err(format!(
@@ -53,6 +63,17 @@ pub fn follow(id: &mut Rpc, hash: &str, from: &[u8; 20], nonce: u64, dir: &Path)
     }
     meter::clear();
     Err(format!("No receipt after 30 minutes.\n{}", advice(hash, &checksummed(from), nonce)))
+}
+
+/// Whether a second node, where the route has one, also holds no receipt
+/// of `hash` and counts the nonce of `from` past `nonce`.
+fn dropped_at_second(id: &mut Rpc, hash: &str, from: &[u8; 20], nonce: u64) -> bool {
+    let count = id.second("eth_getTransactionCount", json!([checksummed(from), "latest"]));
+    match (count, id.second("eth_getTransactionReceipt", json!([hash]))) {
+        (Ok(None), Ok(None)) => true,
+        (Ok(Some(n)), Ok(Some(r))) => r.is_null() && quantity(&n).is_some_and(|n| n > u128::from(nonce)),
+        _ => false,
+    }
 }
 
 /// The receipt of `hash` where a node holds it and a second agrees.
@@ -76,3 +97,7 @@ fn confirmed(rpc: &mut Rpc, hash: &str, r: &Value) -> Result<bool, String> {
         Err(_) => Ok(false),
     }
 }
+
+#[cfg(test)]
+#[path = "receipt_test.rs"]
+mod tests;

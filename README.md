@@ -361,7 +361,8 @@ native code. The proofs of the pool, its circuit and its STARK are in
 - **Platforms.** Built and tested on every push and pull request: Linux x86_64 and aarch64, macOS on Apple silicon
   and Intel, Windows x86_64. Android aarch64, for Termux, is built on every push and pull
   request. `ci/release_build.sh` builds a binary that holds no path of the machine it was built
-  on; two builds in different folders gave the same SHA-256.
+  on and writes its SHA256SUMS; the `release` job of CI builds it twice, in two folders with two
+  homes, and requires the same SHA-256.
 
 ## Docs
 

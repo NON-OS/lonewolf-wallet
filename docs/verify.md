@@ -28,9 +28,12 @@ names; it must equal the commit published with the release:
 v1.0.0  11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991
 ```
 
-`ci/release_build.sh` builds the binary with the paths of the checkout and of the cargo home
-replaced, and prints its SHA-256. Two builds of one commit with the same compiler give the same
-hash, wherever they run.
+`ci/release_build.sh` builds the binary with the compiler of `rust-toolchain.toml`, `--locked`,
+the time of the commit as `SOURCE_DATE_EPOCH`, and the paths of the checkout and of the cargo
+home replaced. It refuses a binary that still names a path of the machine, and writes
+`target/release/SHA256SUMS`. Two builds of one commit give the same hash, wherever they run and
+whoever runs them: the `release` job of CI builds twice, in two folders with two homes, and
+compares the bytes.
 
 ## 1. The pool on chain
 

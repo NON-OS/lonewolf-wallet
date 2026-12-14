@@ -54,10 +54,11 @@ pub fn said(log: &Value) -> String {
 
 /// Logs matching `filter` from block `from` to the head, 10,000 blocks a
 /// page; a page a node refuses is asked again in quarters, down to 625.
-/// The head is bounded by the clock, and at most 100,000 logs are held.
+/// The head is bounded by the clock, and at most 100,000 logs and 16 MiB
+/// of them are held.
 pub fn logs(c: &mut Ctx, filter: Value, from: u64) -> Result<Vec<Value>, String> {
     let head = c.rpc.head()?;
-    let (mut out, mut start, mut span) = (Vec::new(), from, 10_000u64);
+    let (mut out, mut start, mut span, mut bytes) = (Vec::new(), from, 10_000u64, 0usize);
     while start <= head {
         let end = head.min(start.saturating_add(span.saturating_sub(1)));
         let mut f = filter.clone();
@@ -73,9 +74,12 @@ pub fn logs(c: &mut Ctx, filter: Value, from: u64) -> Result<Vec<Value>, String>
             }
             Err(_) => return Err(String::from("The node would not list these logs. Your own node can: --rpc.")),
         };
+        bytes = bytes.saturating_add(page.to_string().len());
         out.extend(page.as_array().cloned().ok_or("The node gave no list of logs.")?);
-        if out.len() > 100_000 {
-            return Err(String::from("More than 100,000 logs: the node or the filter is not what was asked."));
+        if out.len() > 100_000 || bytes > 16_777_216 {
+            return Err(String::from(
+                "More than 100,000 logs or 16 MiB: the node or the filter is not what was asked.",
+            ));
         }
         let Some(next) = end.checked_add(1) else { break };
         start = next;
@@ -115,3 +119,7 @@ fn transfer(index: u128, data: &[u8]) -> String {
     });
     format!("pool: withdrawal {index}, {amount} to {}", checksummed(&to))
 }
+
+#[cfg(test)]
+#[path = "explore_log_test.rs"]
+mod tests;

@@ -9,12 +9,12 @@
 //! event, made one up, held back the newest transfers or mixed nodes mid
 //! read cannot match all three: the read is refused before anything is
 //! shown or signed. Where the route has more than one node, a second answer
-//! is required.
+//! is required. Each node is asked all of it in one call, at one block.
 
 use serde_json::{json, Value};
 use shield_pool_wallet::Session;
 
-use super::POOL;
+use super::{multicall, POOL};
 use crate::cmd::read::selector;
 use crate::keys::eth::checksummed;
 use crate::keys::seal::{hex, unhex};
@@ -25,28 +25,33 @@ const HIDDEN: &str = "The events a node gave do not build the tree the pool hold
 const MOVED: &str = "Two nodes count a different number of transfers in the pool: a node held back the newest, \
                      or one landed while reading. Nothing was shown or signed; run it again.";
 
-/// An `eth_call` to the pool of `signature`, with one word argument if any.
-fn pool_call(signature: &str, arg: Option<u64>) -> Value {
+/// The data of a call to the pool of `signature`, with one word argument if any.
+fn pool_data(signature: &str, arg: Option<u64>) -> Vec<u8> {
     let mut data = selector(signature);
     if let Some(a) = arg {
         data.extend([0u8; 24]);
         data.extend(a.to_be_bytes());
     }
-    json!([{"to": checksummed(&POOL), "data": format!("0x{}", hex(&data))}, "latest"])
+    data
 }
 
-fn word(v: &Value) -> Option<Vec<u8>> {
-    unhex(v.as_str()?.strip_prefix("0x")?).ok().filter(|w| w.len() == 32)
-}
-
-/// The same word from this node and, where the route has two, another.
-fn agreed(rpc: &mut Rpc, call: Value, want: &[u8], why: &str) -> Result<(), String> {
-    if word(&rpc.call("eth_call", call.clone())?).as_deref() != Some(want) {
-        return Err(String::from(why));
+/// The answer of `aggregate` held to `want` in order: the first word that
+/// differs names why.
+fn check(v: &Value, want: &[(Vec<u8>, &str)]) -> Result<(), String> {
+    let bytes = v.as_str().and_then(|s| s.strip_prefix("0x")).and_then(|h| unhex(h).ok()).ok_or(HIDDEN)?;
+    let words = multicall::decode(&bytes, want.len()).ok_or(HIDDEN)?;
+    match words.iter().zip(want).find(|(got, (w, _))| got.as_slice() != w.as_slice()) {
+        Some((_, (_, why))) => Err(String::from(*why)),
+        None => Ok(()),
     }
+}
+
+/// The words of `call` from this node and, where the route has two, another.
+fn agreed(rpc: &mut Rpc, call: Value, want: &[(Vec<u8>, &str)]) -> Result<(), String> {
+    check(&rpc.call("eth_call", call.clone())?, want)?;
     match rpc.second("eth_call", call)? {
-        Some(other) if word(&other).as_deref() != Some(want) => Err(String::from(why)),
-        _ => Ok(()),
+        Some(other) => check(&other, want),
+        None => Ok(()),
     }
 }
 
@@ -66,26 +71,23 @@ pub fn asked(waiting: &[u64]) -> &[u64] {
 }
 
 /// Holds the tree of `s` to the pool: its root and count, and the oldest
-/// payments that wait in the queue, by two nodes where there are two.
+/// payments that wait in the queue, all read in one call at one block, by
+/// two nodes where there are two.
 pub fn held(rpc: &mut Rpc, s: &Session) -> Result<(), String> {
     let view = s.parts().1;
     let tree = view.tree();
     let count = tree.count();
-    agreed(rpc, pool_call("root(uint256)", Some(count)), &tree.root(), HIDDEN)?;
-    agreed(rpc, pool_call("count()", None), &count_word(count), MOVED)?;
+    let mut calls = vec![pool_data("root(uint256)", Some(count)), pool_data("count()", None)];
+    let mut want = vec![(tree.root().to_vec(), HIDDEN), (count_word(count), MOVED)];
     for i in asked(&view.waiting()) {
         let [leaf, ..] = view.window(&[*i]).ok_or(HIDDEN)?;
-        agreed(rpc, pool_call("queued(uint256)", Some(*i)), &leaf, HIDDEN)?;
+        calls.push(pool_data("queued(uint256)", Some(*i)));
+        want.push((leaf.to_vec(), HIDDEN));
     }
-    Ok(())
+    let data = format!("0x{}", hex(&multicall::encode(&POOL, &calls)));
+    agreed(rpc, json!([{"to": checksummed(&multicall::MULTICALL3), "data": data}, "latest"]), &want)
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn the_queue_asked_is_the_oldest_of_everyone() {
-        let all: Vec<u64> = (10..200).collect();
-        assert_eq!(super::asked(&all), &all[..64]);
-        assert_eq!(super::asked(&all[..3]), &[10, 11, 12]);
-    }
-}
+#[path = "anchor_test.rs"]
+mod tests;

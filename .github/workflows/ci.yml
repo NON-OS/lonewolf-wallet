@@ -74,6 +74,38 @@ jobs:
             target/release/lonewolf.exe
           if-no-files-found: error
 
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout, by SHA-256 object id
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: the release binary, built twice in two places, the same bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ci/release_build.sh
+          # A second checkout at another path, with another home and cargo
+          # home, so no path of the first build can reach the second.
+          other="$RUNNER_TEMP/elsewhere/a/longer/path/lonewolf"
+          mkdir -p "$other" "$RUNNER_TEMP/home2"
+          tar --exclude=./target -cf - . | tar -xf - -C "$other"
+          export RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}
+          HOME="$RUNNER_TEMP/home2" CARGO_HOME="$RUNNER_TEMP/home2/cargo" bash "$other/ci/release_build.sh"
+          cmp target/release/SHA256SUMS "$other/target/release/SHA256SUMS"
+          cmp target/release/lonewolf "$other/target/release/lonewolf"
+          echo "both builds: $(cat target/release/SHA256SUMS)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lonewolf-linux-x86_64-release
+          path: |
+            target/release/lonewolf
+            target/release/SHA256SUMS
+          if-no-files-found: error
+
   android:
     runs-on: ubuntu-24.04
     steps:

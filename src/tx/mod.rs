@@ -7,6 +7,12 @@
 pub mod broadcast;
 pub mod fees;
 pub mod gas;
+#[cfg(test)]
+mod kill_chain;
+#[cfg(test)]
+mod kill_node;
+#[cfg(test)]
+mod kill_test;
 pub mod lock;
 pub mod pending;
 pub mod receipt;

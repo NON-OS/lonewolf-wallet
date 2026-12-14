@@ -23,7 +23,15 @@ pub fn out(id: &mut Rpc, signer: &Signer, tx: &Tx, what: &str, dir: &Path) -> Re
     let raw = format!("0x{}", hex(&signed));
     let hash = format!("0x{}", hex(&stark8::keccak::keccak256(&signed)));
     let from = checksummed(&signer.address);
-    let marker = Marker { hash: hash.clone(), nonce: tx.nonce, tip: tx.tip, max_fee: tx.max_fee, what: what.into() };
+    // A transaction of the same nonce it replaces stays in the marker: it may land instead.
+    let mut before = pending::read(dir, &signer.address)?.filter(|m| m.nonce == tx.nonce).map_or(Vec::new(), |m| {
+        let mut all = m.before;
+        all.push(m.hash);
+        all
+    });
+    before.retain(|h| *h != hash);
+    let marker =
+        Marker { hash: hash.clone(), nonce: tx.nonce, tip: tx.tip, max_fee: tx.max_fee, what: what.into(), before };
     pending::write(dir, &signer.address, &marker)?;
     panel::kept("signed", &hash);
     let told = id.send_raw(&raw).map_err(|why| {

@@ -6,6 +6,9 @@
 //! else: what it answers is held to the pool by the wallet core.
 
 pub mod agent;
+mod agree;
+#[cfg(test)]
+pub mod fake_node;
 pub mod hosts;
 mod number;
 mod probe;

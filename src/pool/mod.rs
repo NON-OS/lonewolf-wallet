@@ -8,6 +8,13 @@ pub mod amount;
 pub mod anchor;
 pub mod asset;
 pub mod check;
+#[cfg(test)]
+mod forged_node;
+#[cfg(test)]
+mod forged_test;
+#[cfg(test)]
+mod lag_test;
+pub mod multicall;
 pub mod unit;
 
 /// The pool, deployed from NON-OS/shielded-pool commit 41fa982 (tag v1.0.0),

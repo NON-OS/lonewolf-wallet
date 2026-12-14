@@ -20,18 +20,20 @@ static STREAMS: AtomicUsize = AtomicUsize::new(0);
 
 pub struct Rpc {
     /// Each node with the agent that reaches it, a circuit of its own.
-    agents: Vec<(String, ureq::Agent)>,
+    pub(super) agents: Vec<(String, ureq::Agent)>,
     pub(super) read: Vec<String>,
     pub(super) send: Vec<String>,
     /// The node that answered last, asked first next time.
     pub(super) at: usize,
     /// Nodes found on the right chain.
-    checked: Vec<bool>,
+    pub(super) checked: Vec<bool>,
     /// Whether any node has answered yet.
     pub(super) answered: bool,
     /// The route and the node named, to open the same nodes over fresh circuits.
     pub(super) route: Route,
     pub(super) own: Option<String>,
+    /// Why a second node refused what the first gave the core, if it did.
+    pub(super) disagreed: Option<String>,
 }
 
 impl Rpc {
@@ -61,7 +63,7 @@ impl Rpc {
         }
         let checked = vec![false; read.len()];
         let (route, own) = (route.clone(), own.map(String::from));
-        Ok(Rpc { agents, read, send, at: 0, checked, answered: false, route, own })
+        Ok(Rpc { agents, read, send, at: 0, checked, answered: false, route, own, disagreed: None })
     }
 
     pub(super) fn post(&self, url: &str, body: &str) -> Result<Vec<u8>, String> {

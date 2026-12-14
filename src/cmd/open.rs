@@ -69,7 +69,8 @@ pub fn session(rpc: &mut Rpc, words: &str) -> Result<Session, String> {
         let (done, all) = (block.saturating_sub(FROM_BLOCK), head.saturating_sub(FROM_BLOCK));
         meter::show("reading the pool", done, all, &format!("block {block} of {head}"));
     };
-    let read = s.sync(rpc, &seen).map_err(|e| e.to_string());
+    let _ = rpc.disagreement();
+    let read = s.sync(rpc, &seen).map_err(|e| rpc.disagreement().unwrap_or_else(|| e.to_string()));
     meter::clear();
     read?;
     crate::pool::anchor::held(rpc, &s)?;
