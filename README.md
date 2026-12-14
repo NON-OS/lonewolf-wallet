@@ -67,6 +67,9 @@ terminal and filmed in one take: a new wallet for Bob, then Alice deposits ETH a
 pays Bob privately, and Bob withdraws to a fresh account. Eight transactions, every one status 1,
 in 18 minutes from the first deposit to the last withdrawal.
 
+The film of the whole take: [LONEWOLF-mainnet-run-4K.mp4](https://github.com/NON-OS/lonewolf-wallet/releases/download/v1.1.0/LONEWOLF-mainnet-run-4K.mp4)
+(3840x2160, 22 min 56 s), attached to the `v1.1.0` release.
+
 | Step | Block | Gas | Fee, ETH | |
 |---|---:|---:|---:|---|
 | deposit 0.005 ETH | 26,628,473 | 120,838 | 0.000011 | [tx](https://etherscan.io/tx/0xfd2291f92115f5071f562f8885008367849b3cb9c5c23bdd9979ad9827d27ea4) |
@@ -82,30 +85,39 @@ Total fees: 0.00162 ETH. The fresh account received exactly 0.002 ETH and 150 NO
 are read back from the eight receipts. The screens below are from that run; only the 24 words
 of the new wallet and the home folder are masked.
 
-`lonewolf doctor` checks the installation from the vault to the pool, line by line.
+`lonewolf doctor` checks the installation from the vault to the pool, line by line, and
+`lonewolf status` reads the pool and its code over Tor.
 
-![lonewolf doctor: vault, rights, words, route, Tor exit, nodes and pool code, all passed](docs/media/doctor.png)
+![lonewolf doctor and status: vault, rights, words, Tor route and exit, nodes at head block 26628464 and the pool code passed; the pool 0xaFd32F7b, its code checked, no stake and no admin](docs/media/doctor.png)
 
 Every call is shown before it is signed, with the most it can cost. Nothing is signed until you
 type `sign`.
 
-![The review of a deposit of 0.002 ETH: from, to, data, gas, likely cost and the most it can cost](docs/media/deposit.png)
+![The review of the deposit of 0.005 ETH: from, to, data, gas, fee per gas, likely and highest fee; then signed, sent and landed in block 26628473 with 120,838 gas](docs/media/deposit.png)
+
+A deposit waits in the queue until a transfer inserts it. The insert carries its own proof.
+
+![The insert: a proof of 70,431 bytes verified here before it is sent, 74,916 bytes of data, landed in block 26628497 with 3,562,686 gas](docs/media/insert.png)
 
 A private payment: the proof is made on this machine and verified here before it is sent.
 
-![The review of a private payment of 0.001 ETH, with its proof of 70,396 bytes](docs/media/send.png)
+![The private payment of 0.003 ETH to a nox1 address: a proof of 69,661 bytes, landed in block 26628514 with 3,523,373 gas](docs/media/send.png)
 
 What the chain shows of that payment: a transfer, its fee, and nothing of who or how much.
 
-![The explorer on the private payment: pool, private transfer 1, who and how much stay hidden](docs/media/explore.png)
+![lonewolf explore tx 0xb4c6bf4d: succeeded in block 26628514, sent to the NØNOS shielded pool, value 0, event private transfer 1, who and how much stay hidden](docs/media/explore.png)
 
-A withdrawal to a fresh account, from proof to block.
+The receiving wallet, read to block 26628545: what it holds in the open and in the pool.
 
-![A withdrawal of 0.0005 ETH: proof, review, broadcast, landed in block 26623542](docs/media/withdraw.png)
+![The balance of the receiving wallet: 0.003 ETH and 400 NOX private and spendable, one note each](docs/media/balance.png)
 
-The receiving wallet: its public accounts, and what it holds in the pool.
+It withdraws to a fresh account, from proof to block.
 
-![The balance of the receiving wallet: 0.0005 ETH and 400 NOX private, in the pool](docs/media/balance.png)
+![The withdrawal of 0.002 ETH to the fresh account 0x61e25026: a proof of 71,096 bytes, landed in block 26628556 with 3,599,631 gas](docs/media/withdraw.png)
+
+The paying wallet at the end, read to block 26628562.
+
+![The balance of the paying wallet: 0.002 ETH and 600 NOX private and spendable](docs/media/after.png)
 
 ## The pool
 
@@ -326,8 +338,9 @@ xychart-beta
     bar [0.12, 0.19, 3.56, 3.52, 3.56, 3.60, 3.58]
 ```
 
-A deposit is a plain call. Every pool transfer carries one STARK proof, 72,260 to 73,732 bytes
-in these five, verified on chain in the same transaction, so insert, send and withdraw cost
+A deposit is a plain call. Every pool transfer carries one STARK proof, 69,626 to 71,096 bytes
+in these five as the wallet printed them, and 74,052 to 75,524 bytes of calldata in all,
+verified on chain in the same transaction, so insert, send and withdraw cost
 about the same: at a fee of 1 gwei, about 0.0036 ETH.
 
 `ci/fork_e2e.py` runs the same cycle on a local anvil fork of mainnet against the deployed pool,
@@ -368,8 +381,8 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 ## Docs
 
-- [Black paper](docs/LONEWOLF-blackpaper.pdf): LØNEWOLF in fifteen pages: the design, the threat model, a guide,
-  the mainnet pool and its first cycle, and its sources.
+- [Black paper](docs/LONEWOLF-blackpaper.pdf): LØNEWOLF in nineteen pages: the design, the threat model, a guide,
+  the mainnet pool, its first cycle with the screens of the run, and its sources.
 - [Guide](docs/guide.md): install, the first wallet, deposit, insert, send, withdraw, explore,
   and every option.
 - [Security](docs/security.md): the threat model, what each layer defends, what it assumes.

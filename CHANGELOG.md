@@ -69,14 +69,18 @@ pool before it, which no wallet uses now: install `v1.1.0`.
 - **A reproducible release binary.** `ci/release_build.sh` builds a binary that names no path
   of the machine and writes `SHA256SUMS`; the `release` job of CI builds twice, in two folders
   with two homes, and requires the same SHA-256. (`33f79bc`)
+- The version is 1.1.0, and the start screen prints it.
 - CI checks out by SHA-256 object id, and runs macOS on Apple silicon and Intel. (`438e447`,
   `e36a3b1`)
 
 ### Docs
 
-- **The black paper**, `docs/LONEWOLF-blackpaper.pdf`: the design, the gates, the threat model,
-  a guide, the mainnet pool and its first cycle, and what is not done yet.
-- The README records the first full cycle on mainnet, with its eight transactions. The guide
+- **The black paper**, `docs/LONEWOLF-blackpaper.pdf`, nineteen pages: the design, the gates,
+  the threat model, a guide, the mainnet pool and its first cycle, the screens of that run, and
+  what is not done yet.
+- **The film of the mainnet run**, 3840x2160, 22 min 56 s, is attached to this release.
+- The README records the first full cycle on mainnet, with its eight transactions, and its
+  screens are new, cut from the film. The guide
   gives gas measured on mainnet. The Nym route is marked upcoming everywhere. (`7aca54f`,
   `d17832b`)
 
@@ -85,8 +89,8 @@ pool before it, which no wallet uses now: install `v1.1.0`.
 On 14 December 2026, on Ethereum mainnet, over Tor, filmed in one take: two deposits, an
 insert, two private payments and two withdrawals, eight transactions with an approve, every
 receipt status 1, 0.00162 ETH in fees. An insert took 3,562,686 gas, a private payment 3,523,373
-to 3,555,193, a withdrawal 3,577,285 to 3,599,631; each proof was 72,260 to 73,732 bytes. Every
-transaction is linked in the [README](README.md#on-mainnet).
+to 3,555,193, a withdrawal 3,577,285 to 3,599,631; each proof was 69,626 to 71,096 bytes, in
+74,052 to 75,524 bytes of calldata. Every transaction is linked in the [README](README.md#on-mainnet).
 
 `ci/fork_e2e.py` passes at this release on a local anvil fork of mainnet: two wallets, deposit,
 insert, private payment and two withdrawals, every balance exact.
