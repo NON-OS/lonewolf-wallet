@@ -11,6 +11,7 @@ mod agree;
 pub mod fake_node;
 pub mod hosts;
 mod number;
+mod patient;
 mod probe;
 pub mod reply;
 pub mod route;

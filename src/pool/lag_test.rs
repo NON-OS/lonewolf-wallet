@@ -1,14 +1,15 @@
 // LØNEWOLF · the NØNOS shielded pool from a terminal
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A second node five blocks behind the first, with a payment in the block
-//! a sync reads to, three under the head: the read waits for it and passes
-//! once it holds the block, and is refused while it never does.
+//! A second node five blocks behind the first, with a payment in the head
+//! block: the read waits for it and passes once it holds the block, and is
+//! refused while it never does. A node whose server refuses a block it does
+//! not hold yet is asked again.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use shielded_pool_core::keys::{Keys, Phrase};
 use shielded_pool_core::note::ETH;
 use shielded_pool_core::payment::pay;
@@ -21,7 +22,7 @@ use crate::net::fake_node::serve;
 use crate::net::reply::quantity;
 use crate::net::Rpc;
 
-/// Three payments, the last in the block a sync reads to.
+/// Three payments, the last in the head block.
 fn chain() -> (String, Pool, Vec<Value>, u64) {
     let words = crate::keys::words::fresh().unwrap().to_string();
     let other = Keys::from_seed(&Phrase::generate(24).unwrap().seed("").unwrap(), 0).unwrap();
@@ -30,7 +31,7 @@ fn chain() -> (String, Pool, Vec<Value>, u64) {
     let mut queued = Vec::new();
     for index in 0..3u64 {
         let p = pay(&other.address().unwrap(), &ETH, 1).unwrap();
-        let block = if index == 2 { head.wrapping_sub(3) } else { FROM_BLOCK.wrapping_add(1) };
+        let block = if index == 2 { head } else { FROM_BLOCK.wrapping_add(1) };
         logs.push(pay_log_in(block, &Paid { index, cm: p.cm, asset: ETH, payment: p.payment }));
         queued.push(p.cm);
     }
@@ -70,4 +71,30 @@ fn a_second_node_that_stays_behind_is_refused() {
     let second = behind(pool, logs, head, usize::MAX);
     let read = crate::cmd::open::session(&mut Rpc::local_pair(&first, &second), &words);
     assert!(read.is_err_and(|e| e.starts_with("The second node did not reach the blocks")));
+}
+
+/// A node whose first read of the logs says "header not found".
+fn refuses_once(pool: Pool, logs: Vec<Value>, head: u64) -> String {
+    let mut refused = false;
+    serve(move |ask| {
+        if ask["method"] == "eth_getLogs" && !refused {
+            refused = true;
+            return Some(
+                json!({"jsonrpc": "2.0", "id": ask["id"], "error": {"code": -32000, "message": "header not found"}}),
+            );
+        }
+        Some(reply(&pool, (&logs, &[]), head, ask))
+    })
+    .0
+}
+
+#[test]
+fn a_node_that_refuses_a_block_once_is_asked_again() {
+    for refusing_first in [true, false] {
+        let (words, pool, logs, head) = chain();
+        let (once, plain) = (refuses_once(pool.clone(), logs.clone(), head), node(pool, logs, vec![]));
+        let (first, second) = if refusing_first { (once, plain) } else { (plain, once) };
+        let read = crate::cmd::open::session(&mut Rpc::local_pair(&first, &second), &words);
+        assert!(read.is_ok(), "{:?}", read.err());
+    }
 }

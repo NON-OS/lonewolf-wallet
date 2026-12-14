@@ -7,6 +7,7 @@
 
 use serde_json::{json, Value};
 
+use super::patient::{patient, pauses};
 use super::reply::{refused, result};
 use super::Rpc;
 
@@ -36,24 +37,35 @@ impl Rpc {
         if n < 2 {
             return Ok(None);
         }
-        for turn in 1..n {
-            let i = self.at.wrapping_add(turn).checked_rem(n).unwrap_or(0);
-            if !self.on_chain(i) {
-                continue;
-            }
-            let url = self.read.get(i).cloned().unwrap_or_default();
-            if let Ok(reply) = self.post(&url, body) {
-                if !refused(&reply) && result(&reply).is_ok() {
-                    return Ok(Some((i, reply)));
+        // A refusal may be a server behind the head: that round is asked
+        // again after a pause, as `patient` does.
+        for pause in pauses() {
+            std::thread::sleep(pause);
+            let mut refusals = false;
+            for turn in 1..n {
+                let i = self.at.wrapping_add(turn).checked_rem(n).unwrap_or(0);
+                if !self.on_chain(i) {
+                    continue;
                 }
+                let url = self.read.get(i).cloned().unwrap_or_default();
+                match self.post(&url, body) {
+                    Ok(reply) if !refused(&reply) && result(&reply).is_ok() => return Ok(Some((i, reply))),
+                    Ok(_) => refusals = true,
+                    Err(_) => {}
+                }
+            }
+            if !refusals {
+                break;
             }
         }
         Err(String::from(ALONE))
     }
 
-    /// The result node `i` of the route gives to `body`.
+    /// The result node `i` of the route gives to `body`, a refusal asked
+    /// again as `patient` does.
     pub(super) fn ask_node(&self, i: usize, body: &str) -> Result<Value, String> {
-        result(&self.post(&self.read.get(i).cloned().unwrap_or_default(), body)?)
+        let url = self.read.get(i).cloned().unwrap_or_default();
+        result(&patient(|| self.post(&url, body))?)
     }
 
     /// The same nodes over fresh circuits, asking first another node than
@@ -64,11 +76,12 @@ impl Rpc {
         Ok(other)
     }
 
-    /// One body to the node that answered last, and to no other.
+    /// One body to the node that answered last, and to no other; a refusal
+    /// is asked again there, as `patient` does.
     pub(super) fn ask_pinned(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
         let url = self.read.get(self.at).cloned().unwrap_or_default();
         let body = std::str::from_utf8(body).map_err(|_| String::from("the request is not text"))?;
-        self.post(&url, body).map_err(|e| format!("{url}: {e}"))
+        patient(|| self.post(&url, body)).map_err(|e| format!("{url}: {e}"))
     }
 
     /// A signed transaction to the send nodes; the hash the first one gave.

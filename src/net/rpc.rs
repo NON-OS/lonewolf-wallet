@@ -90,32 +90,34 @@ impl Rpc {
         ok
     }
 
-    /// One JSON-RPC body to the read nodes, the last one that answered first.
+    /// One JSON-RPC body to the read nodes, the last one that answered
+    /// first; a round every node refuses is asked again, as `patient` does.
     pub fn ask_raw(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
         let body = std::str::from_utf8(body).map_err(|_| String::from("the request is not text"))?;
+        super::patient::patient(|| self.round(body))
+    }
+
+    fn round(&mut self, body: &str) -> Result<Vec<u8>, String> {
         let (mut last, mut refusal) = (String::from("no node answered"), None);
         for turn in 0..self.read.len() {
             let i = self.at.wrapping_add(turn).checked_rem(self.read.len()).unwrap_or(0);
+            let url = self.read.get(i).cloned().unwrap_or_default();
             if !self.on_chain(i) {
-                last = format!("{} is not on Ethereum mainnet or did not answer", host(&self.read, i));
+                last = format!("{url} is not on Ethereum mainnet or did not answer");
                 continue;
             }
-            match self.post(&self.read.get(i).cloned().unwrap_or_default(), body) {
+            match self.post(&url, body) {
                 Ok(reply) if refused(&reply) => refusal = refusal.or(Some(reply)),
                 Ok(reply) => {
                     self.at = i;
                     self.answered = true;
                     return Ok(reply);
                 }
-                Err(e) => last = format!("{}: {e}", host(&self.read, i)),
+                Err(e) => last = format!("{url}: {e}"),
             }
         }
         refusal.ok_or(last)
     }
-}
-
-fn host(list: &[String], i: usize) -> String {
-    list.get(i).cloned().unwrap_or_default()
 }
 
 #[cfg(test)]
