@@ -1,13 +1,13 @@
 // LØNEWOLF · the NØNOS shielded pool from a terminal
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The public nodes of Ethereum mainnet, asked in turn. Each serves
-//! `eth_getLogs` over 10,000 blocks without a key, read on 2026-12-13 for
-//! the pool from block 26,627,829 to the head. A transaction goes to a
-//! private relay, so it waits in no public mempool before it is mined.
+//! The public nodes of Ethereum mainnet, asked in turn. Each answered,
+//! over Tor, 4 of 4 fresh circuits for the chain id, the head and
+//! `eth_getLogs` of the pool over 10,000 blocks, without a key, on
+//! 2026-12-14; 17 other public nodes answered none. A transaction goes to
+//! a private relay, so it waits in no public mempool before it is mined.
 
-pub const READ: [&str; 3] =
-    ["https://ethereum-rpc.publicnode.com", "https://1.rpc.thirdweb.com", "https://mainnet.gateway.tenderly.co"];
+pub const READ: [&str; 2] = ["https://ethereum-rpc.publicnode.com", "https://rpc.mevblocker.io"];
 
 pub const SEND: [&str; 2] = ["https://rpc.flashbots.net", "https://rpc.mevblocker.io"];
 
