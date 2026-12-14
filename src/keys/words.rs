@@ -37,21 +37,28 @@ pub fn fresh() -> Result<Zeroizing<String>, String> {
     Err(String::from("No tagged words were drawn; the randomness of this machine is broken."))
 }
 
-/// Words typed back for a restore: whole BIP-39 words of this program.
+/// Words typed back for a restore: whole BIP-39 words of this program,
+/// or their first four letters, numbering and commas aside.
 pub fn restored(text: &str) -> Result<Zeroizing<String>, String> {
-    let phrase = Phrase::parse(text).map_err(|_| String::from("These are not 24 valid recovery words."))?;
+    let typed = super::words_read::normal(text)?;
+    let phrase = Phrase::parse(&typed).map_err(|_| String::from(FAILED))?;
     let normal = phrase.text();
     if normal.split(' ').count() != WORDS || !tagged(&normal) {
-        return Err(String::from(
-            "These words were not made by LØNEWOLF. Imports are refused: make a new wallet with init.",
-        ));
+        return Err(String::from(FAILED));
     }
     Ok(normal)
 }
 
-/// The positions, counted from 1, that a backup check asks for.
-pub fn quiz() -> Result<[usize; 4], String> {
-    let mut picked = [0usize; 4];
+const FAILED: &str = "These words fail the LØNEWOLF check. If they came from LØNEWOLF, a word is wrong or two \
+                      are swapped; check them against the paper. Words from other wallets are refused.";
+
+/// The number of places a backup check asks for.
+pub const ASKED: usize = 8;
+
+/// The positions, counted from 1, that a backup check asks for: eight
+/// distinct places, drawn evenly.
+pub fn quiz() -> Result<[usize; ASKED], String> {
+    let mut picked = [0usize; ASKED];
     let mut have = 0usize;
     while have < picked.len() {
         let mut b = [0u8; 1];

@@ -12,7 +12,6 @@ const fn ink(r: u8, g: u8, b: u8) -> Style {
     Style::new().fg_color(Some(Color::Rgb(RgbColor(r, g, b))))
 }
 
-/// The help in the colours of the screens: ice headings, bright commands.
 const STYLES: Styles = Styles::styled()
     .header(ink(255, 255, 255).bold())
     .usage(ink(255, 255, 255).bold())
@@ -55,14 +54,16 @@ pub struct Cli {
     /// Wait until the base fee is at most this many gwei before signing.
     #[arg(long, global = true, value_name = "GWEI")]
     pub wait_for_gwei: Option<String>,
-    /// Sign without the typed confirmation (scripts only).
+    /// Sign without the typed confirmation: scripts only, with LONEWOLF_SCRIPT=1 in a terminal.
     #[arg(long, global = true)]
     pub yes: bool,
+    /// Sign in place of a transaction of the account still waiting: same nonce, higher fee.
+    #[arg(long, global = true)]
+    pub replace: bool,
     /// One JSON document on stdout instead of the screen.
     #[arg(long, global = true)]
     pub json: bool,
-    /// No colour.
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help = "No colour.")]
     pub no_color: bool,
     #[command(subcommand)]
     pub command: Option<Command>,
@@ -88,10 +89,25 @@ pub enum Command {
     Deposit { amount: String, asset: String },
     /// Pay a nox1 address privately, inside the pool: send 0.05 eth nox1...
     Send { amount: String, asset: String, to: String },
-    /// Pay an Ethereum account out of the pool (this account if none).
-    Withdraw { amount: String, asset: String, to: Option<String> },
+    /// Pay an Ethereum account out of the pool: withdraw 0.05 eth 0x...
+    Withdraw {
+        amount: String,
+        asset: String,
+        to: String,
+        /// Allow an account of this wallet as the receiver, which links the withdrawal to it.
+        #[arg(long)]
+        to_self: bool,
+        /// Allow a contract as the receiver; ETH reaches it with 2,300 gas only.
+        #[arg(long)]
+        to_contract: bool,
+        /// Allow an address in one letter case, with no checksum, without typing its end back.
+        #[arg(long)]
+        no_checksum: bool,
+    },
+    /// Pay out what the pool holds for an account that refused a payout: claim 0x... eth
+    Claim { to: String, asset: String },
     /// Insert pending notes into the tree, so they can be spent.
-    Insert { asset: Option<String> },
+    Insert,
     /// The pool on chain: its code checked, its count, queue and stake.
     Status,
     /// A block explorer: me, tx HASH, address 0x..., block [N], pool.

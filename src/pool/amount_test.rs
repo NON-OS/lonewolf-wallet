@@ -15,6 +15,7 @@ fn decimals_are_read_exactly() {
     assert!(base_of("", 18).is_err());
     assert!(base_of(".", 18).is_err());
     assert!(base_of("99999999999999999999999999999999999999", 18).is_err());
+    assert!(base_of("1,5", 18).is_err_and(|e| e.ends_with("write decimals with a dot: 1.5")));
 }
 
 #[test]

@@ -8,7 +8,10 @@
 
 /// `text`, a decimal like "0.25", in base units of an asset of `decimals`.
 pub fn base_of(text: &str, decimals: u32) -> Result<u128, String> {
-    let bad = || format!("{text} is not an amount.");
+    let bad = || match text.contains(',') {
+        true => format!("{text} is not an amount; write decimals with a dot: {}", text.replace(',', ".")),
+        false => format!("{text} is not an amount."),
+    };
     let (whole, part) = text.split_once('.').unwrap_or((text, ""));
     let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
     if (whole.is_empty() && part.is_empty()) || !digits(whole) || !digits(part) {

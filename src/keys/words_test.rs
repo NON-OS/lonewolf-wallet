@@ -18,13 +18,14 @@ fn a_phrase_of_another_wallet_is_refused() {
                    abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon \
                    abandon abandon abandon art";
     assert!(!tagged(foreign));
-    assert!(restored(foreign).is_err_and(|why| why.contains("not made by")));
+    assert!(restored(foreign).is_err_and(|why| why.contains("fail the LØNEWOLF check")));
     assert!(restored("not words at all").is_err());
 }
 
 #[test]
-fn a_quiz_asks_four_distinct_positions_in_range() {
+fn a_quiz_asks_eight_distinct_positions_in_range() {
     let q = quiz().unwrap_or_default();
+    assert_eq!(q.len(), 8);
     assert!(q.windows(2).all(|w| w.first() < w.get(1)));
     assert!(q.iter().all(|p| (1..=24).contains(p)));
 }

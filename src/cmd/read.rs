@@ -49,6 +49,12 @@ pub fn token_balance(rpc: &mut Rpc, token: &[u8; 20], who: &[u8; 20]) -> Result<
 /// case only with a right EIP-55 checksum, so a mistyped letter is caught.
 pub fn address(text: &str) -> Result<[u8; 20], String> {
     let shown = crate::ui::text::clean(text);
+    if text.chars().any(|c| c.is_whitespace()) || shown != text {
+        return Err(format!(
+            "{shown} holds spaces or invisible characters, which an address never has. \
+             Copy it again from its source."
+        ));
+    }
     let digits = text.strip_prefix("0x").unwrap_or("-");
     let bytes = unhex(digits).map_err(|_| format!("{shown} is not a 0x address."))?;
     let a: [u8; 20] = bytes.try_into().map_err(|_| format!("{shown} is not a 0x address of 20 bytes."))?;
@@ -72,16 +78,17 @@ pub fn receiver_of(text: &str) -> Result<[u8; 20], String> {
     Ok(a)
 }
 
-/// A nox1 address cut to its ends, enough to check it by eye.
-pub fn short(nox: &str) -> String {
-    let n = crate::ui::text::clean(nox);
-    let count = n.chars().count();
-    if count <= 26 {
-        return n;
+/// A nox1 address as it is checked by eye: the fingerprint the core gives
+/// it and the last 8 characters of its canonical text, never a cut copy.
+pub fn nox_shown(nox: &str) -> String {
+    match shielded_pool_core::keys::Address::parse(nox) {
+        Ok(a) => {
+            let text = a.text();
+            let tail: String = text.chars().skip(text.chars().count().saturating_sub(8)).collect();
+            format!("nox1…{tail} · fingerprint {}", a.fingerprint())
+        }
+        Err(_) => String::from("not a nox1 address"),
     }
-    let head: String = n.chars().take(14).collect();
-    let tail: String = n.chars().skip(count.saturating_sub(8)).collect();
-    format!("{head}…{tail}")
 }
 
 #[cfg(test)]
@@ -98,6 +105,13 @@ mod tests {
         assert!(receiver_of(&format!("0x{}", "0".repeat(40))).is_err());
         assert!(receiver_of("0x0a26c80Be4E060e688d7C23aDdB92cBb5D2C9eCA").is_err());
         assert!(receiver_of("0x26b11E6D46A61AEeA0ee3cAee3BDc9e2B23dEeA0").is_ok());
-        assert_eq!(short(&format!("nox1{}", "q".repeat(60))), format!("nox1qqqqqqqqqq…{}", "q".repeat(8)));
+        assert!(address("0x5a9f8258047e7A328A11B324f7B8f990FC6249DF\u{200b}").is_err_and(|e| e.contains("invisible")));
+        assert!(address(" 0x5a9f8258047e7A328A11B324f7B8f990FC6249DF").is_err_and(|e| e.contains("spaces")));
+        assert_eq!(nox_shown("nox1q"), "not a nox1 address");
+        let words = crate::keys::words::fresh().unwrap_or_default();
+        let nox = crate::cmd::open::account(&words).and_then(|s| s.address().map_err(|e| e.to_string()));
+        let nox = nox.unwrap_or_default();
+        let tail = nox.get(nox.len().saturating_sub(8)..).unwrap_or("");
+        assert!(nox.len() > 240 && nox_shown(&nox).starts_with(&format!("nox1…{tail} · fingerprint ")));
     }
 }

@@ -22,6 +22,12 @@ pub fn vault_text(home: Option<&Path>) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|_| format!("No wallet at {}. Make one: lonewolf init", path.display()))
 }
 
+/// The deposit account the vault names in its public header: no password.
+pub fn vault_account(home: Option<&Path>) -> Result<[u8; 20], String> {
+    let v: serde_json::Value = serde_json::from_str(&vault_text(home)?).map_err(|_| "The vault is garbled.")?;
+    super::read::address(v.get("account").and_then(|a| a.as_str()).unwrap_or(""))
+}
+
 /// The words and the Ethereum signer of the vault, after its password.
 pub fn unlock(home: Option<&Path>) -> Result<(Zeroizing<String>, Signer), String> {
     let text = vault_text(home)?;
@@ -35,10 +41,11 @@ pub fn unlock(home: Option<&Path>) -> Result<(Zeroizing<String>, Signer), String
 }
 
 /// The settle account of the words, which sends every pool transfer,
-/// refused before any proof is made when it holds no gas.
-pub fn settler(rpc: &mut Rpc, words: &str, deposit: &Signer) -> Result<Signer, String> {
+/// refused before any proof is made when it holds no gas. Its balance is
+/// asked over circuits of its own, never with the reads of the pool.
+pub fn settler(rpc: &Rpc, words: &str, deposit: &Signer) -> Result<Signer, String> {
     let signer = Signer::settle(words)?;
-    if super::read::eth_balance(rpc, &signer.address)? == 0 {
+    if super::read::eth_balance(&mut rpc.apart()?, &signer.address)? == 0 {
         return Err(format!(
             "The settle account {} holds no ETH for gas.\n\
              It sends every pool transfer, so the chain never shows the deposit account {} withdrawing.\n\
@@ -88,12 +95,11 @@ pub fn address(home: Option<&Path>, full: bool) -> Result<(), String> {
     panel::heading("Addresses");
     panel::row("ethereum", &eth);
     panel::row("settle", &settle);
-    let shown = if full { nox1.clone() } else { format!("{}…{}", nox1.get(..16).unwrap_or(""), tail(&nox1)) };
+    let shown = if full { nox1.clone() } else { super::read::nox_shown(&nox1) };
     panel::row("private nox1", &shown);
+    if full {
+        panel::row("check", &super::read::nox_shown(&nox1));
+    }
     panel::tip("Give the nox1 address for private payments. The ethereum account deposits; the settle account sends every pool transfer. Fund them from sources that never meet.");
     Ok(())
-}
-
-fn tail(text: &str) -> &str {
-    text.get(text.len().saturating_sub(12)..).unwrap_or("")
 }

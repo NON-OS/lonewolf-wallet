@@ -9,6 +9,7 @@ use serde_json::json;
 use super::open::{session, unlock};
 use super::read::{eth_balance, token_balance};
 use super::Ctx;
+use crate::keys::eth::checksummed;
 use crate::keys::eth::Signer;
 use crate::pool::amount::shown;
 use crate::pool::asset::{self, KNOWN};
@@ -17,38 +18,47 @@ use crate::ui::{hero, panel, style};
 pub fn run(c: &mut Ctx) -> Result<(), String> {
     let (words, signer) = unlock(c.home.as_deref())?;
     let s = session(&mut c.rpc, &words)?;
+    // Each account, and the assets held in the pool, over circuits of their
+    // own, another node first: no node sees two of them asked together.
+    let mut id = c.rpc.apart()?;
     let mut public = Vec::new();
     for a in KNOWN {
         let held = if asset::is_eth(&a) {
-            eth_balance(&mut c.rpc, &signer.address)?
+            eth_balance(&mut id, &signer.address)?
         } else {
-            token_balance(&mut c.rpc, &a.address, &signer.address)?
+            token_balance(&mut id, &a.address, &signer.address)?
         };
         public.push((a, held));
     }
     let settle = Signer::settle(&words)?;
-    let gas = eth_balance(&mut c.rpc, &settle.address)?;
+    let gas = eth_balance(&mut c.rpc.apart()?, &settle.address)?;
+    let mut units = c.rpc.apart()?;
     let mut private = Vec::new();
+    let mut unknown = Vec::new();
     for h in s.held() {
-        let known = asset::of(&h.asset);
-        let unit = known.map(|a| crate::pool::unit::checked(&mut c.rpc, &a)).transpose()?.unwrap_or(1);
-        let line = |units: u128| match known {
-            Some(a) => format!("{} {}", shown(units.saturating_mul(unit), a.decimals, 9), a.name),
-            None => format!("{units} units"),
+        let Some(a) = asset::of(&h.asset) else {
+            unknown.push(checksummed(&h.asset));
+            continue;
         };
-        private.push((known.map_or("token", |a| a.name), line(h.spendable), line(h.pending), h.notes));
+        let unit = crate::pool::unit::checked(&mut units, &a)?;
+        let line = |u: u128| format!("{} {}", shown(u.saturating_mul(unit), a.decimals, 9), a.name);
+        let (most, used) = super::notes::most(&s, &a.address);
+        let which = if used > 1 { "the two largest notes" } else { "the largest note" };
+        private.push((a.name, line(h.spendable), line(h.pending), h.notes, format!("{}, {which}", line(most))));
     }
     if style::json() {
         let public: Vec<_> = public.iter().map(|(a, b)| json!({"asset": a.name, "base": b.to_string()})).collect();
-        let private: Vec<_> =
-            private.iter().map(|(n, s, p, k)| json!({"asset": n, "spendable": s, "pending": p, "notes": k})).collect();
-        println!(
-            "{}",
-            json!({"public": public, "settle_wei": gas.to_string(), "private": private, "read_to": s.read_to()})
-        );
+        let private: Vec<_> = private
+            .iter()
+            .map(|(n, s, p, k, m)| json!({"asset": n, "spendable": s, "pending": p, "notes": k, "one_transfer": m}))
+            .collect();
+        let (gas, read_to) = (gas.to_string(), s.read_to());
+        let all =
+            json!({"public": public, "settle_wei": gas, "private": private, "unknown": unknown, "read_to": read_to});
+        println!("{all}");
         return Ok(());
     }
-    let (lead, total) = private.first().map_or(("ETH", String::from("0 ETH")), |(n, s, _, _)| (*n, s.clone()));
+    let (lead, total) = private.first().map_or(("ETH", String::from("0 ETH")), |(n, s, ..)| (*n, s.clone()));
     hero::hero(&format!("PRIVATE {lead}"), &total, "spendable inside the pool, seen by no one");
     panel::heading("Public, on the account");
     for (a, held) in &public {
@@ -59,13 +69,17 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
     if private.is_empty() {
         panel::row("nothing yet", "lonewolf deposit 0.01 eth");
     }
-    for (name, spendable, pending, notes) in &private {
+    for (name, spendable, pending, notes, largest) in &private {
         let noted = if *notes == 1 { String::from("1 note") } else { format!("{notes} notes") };
         panel::row(name, &format!("{spendable} spendable · {pending} pending · {noted}"));
+        panel::row("one transfer", &format!("at most {largest}"));
+    }
+    for token in &unknown {
+        panel::row("token", &format!("{token}: notes this version cannot spend"));
     }
     panel::row("read to", &format!("block {}", s.read_to().saturating_sub(1)));
     if s.held().iter().any(|h| h.pending > 0) {
-        panel::tip("Pending notes wait in the queue. Any later transfer can insert them, or run lonewolf insert.");
+        panel::tip("Pending notes wait in the queue until any later transfer, of anyone, inserts them. Inserting them yourself soon after a deposit links it to the settle account.");
     } else {
         panel::tip("Leave change inside the pool, and withdraw amounts unlike any deposit: round figures blend in.");
     }

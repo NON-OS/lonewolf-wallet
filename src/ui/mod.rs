@@ -14,6 +14,7 @@ pub mod mark;
 pub mod meter;
 pub mod motion;
 pub mod panel;
+pub mod review;
 pub mod style;
 pub mod text;
 pub mod time;

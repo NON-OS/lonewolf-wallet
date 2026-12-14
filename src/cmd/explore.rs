@@ -27,16 +27,20 @@ pub fn run(c: &mut Ctx, what: &str, target: Option<&str>) -> Result<(), String> 
 }
 
 /// The account of the vault, read from its public header: no password.
+/// It is asked over circuits of its own, apart from any other read.
 fn me(c: &mut Ctx) -> Result<(), String> {
-    let text = super::open::vault_text(c.home.as_deref())?;
-    let v: serde_json::Value = serde_json::from_str(&text).map_err(|_| "The vault is garbled.")?;
-    let mine = address(v.get("account").and_then(|a| a.as_str()).unwrap_or(""))?;
-    account(c, &mine)?;
-    panel::row("source", "the public header of the vault, read without its password");
-    if let Err(why) = super::explore_tx::transfers(c, &mine) {
-        panel::warn(&why);
+    let mine = super::open::vault_account(c.home.as_deref())?;
+    let apart = c.rpc.apart()?;
+    let pool = std::mem::replace(&mut c.rpc, apart);
+    let shown = account(c, &mine);
+    if shown.is_ok() {
+        panel::row("source", "the public header of the vault, read without its password");
+        if let Err(why) = super::explore_tx::transfers(c, &mine) {
+            panel::warn(&why);
+        }
     }
-    Ok(())
+    c.rpc = pool;
+    shown
 }
 
 pub fn account(c: &mut Ctx, who: &[u8; 20]) -> Result<(), String> {

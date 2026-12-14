@@ -36,7 +36,9 @@ Ethereum nodes and to nothing else, and only through Tor.
 Most private payment systems on Ethereum ask you to trust something: a setup ceremony whose
 secret must have been destroyed, a team that can upgrade or pause the contract, a relayer that
 sends your withdrawal, a server that builds your proof, or a security level that rests on a
-conjecture. This system removes each of them.
+conjecture. This system removes each of them. It does not hide everything: the account that
+sends a transfer is public, and the crowd a note hides in is small today
+([What the chain sees](#what-the-chain-sees)).
 
 | | A typical shielded pool | The NØNOS pool and LØNEWOLF |
 |---|---|---|
@@ -46,11 +48,11 @@ conjecture. This system removes each of them.
 | Hash width | 256-bit, which caps any STARK near 128 bits | 280 bits, so the proof is not capped there |
 | On chain | often a STARK wrapped in a SNARK, or a rollup | the STARK itself, verified on Ethereum in one transaction |
 | Control | owner, upgrade or pause keys are common | no owner, admin, pause, upgrade, proxy or fee, in any contract |
-| Withdrawal | often through a relayer | sent by your own settle account; no relayer, no operator |
+| Withdrawal | often through a relayer | sent by your own settle account, which sends every transfer of the wallet and so links them; no relayer, no operator |
 | Note encryption | elliptic curves | X-Wing: ML-KEM-768 with X25519, post-quantum |
 | Proving | sometimes a server | on your own CPU, 3.6 s on 4 threads |
 | Network | your IP address reaches the node | Tor only, a circuit per node, no DNS lookup on your machine |
-| Node trust | one node is believed | pool code and note tree checked against a second node |
+| Node trust | one node is believed | pool code and note tree checked against a second node; a node still sees which accounts it is asked about |
 
 The left column describes common designs, not any one project. Every number on the right is
 measured or proved, with its command in [NON-OS/STARKs](https://github.com/NON-OS/STARKs) or below.
@@ -141,11 +143,23 @@ address is upcoming; the pool takes it already.
 
 ## Install
 
-From source, with the compiler `rust-toolchain.toml` names (Rust 1.98.1):
+From the signed tag, with the compiler `rust-toolchain.toml` names (Rust 1.98.1):
 
 ```bash
+git clone https://github.com/NON-OS/lonewolf && cd lonewolf
+ssh-keygen -lf allowed_signers
+git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.0.0
+git rev-parse 'v1.0.0^{}'
+git checkout v1.0.0
 cargo install --locked --path .
 ```
+
+`allowed_signers` holds the release key, fingerprint
+`SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`; check that fingerprint against one from
+another place. `verify-tag` must print `Good "git" signature for ekisanon@proton.me`, and
+`git rev-parse` must print the published commit of the release,
+`11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991` for `v1.0.0`.
+[docs/verify.md](docs/verify.md) has the rest.
 
 Tor, for every command that reaches the chain:
 
@@ -171,14 +185,20 @@ nodes and the pool code, line by line.
 lonewolf init                       make the wallet; write the 24 words on paper
 lonewolf address                    the ethereum and settle accounts, and your nox1 address
 lonewolf deposit 0.1 eth            from the ethereum account into the queue of the pool
-lonewolf insert                     the queued note enters the tree
+lonewolf insert                     the oldest queued notes enter the tree
 lonewolf send 0.05 eth nox1...      a private payment
-lonewolf withdraw 0.04 eth 0x...    out of the pool, to a fresh account
+lonewolf withdraw 0.04 eth 0x...    out of the pool, to a fresh account you name
 ```
 
-The ethereum account only deposits. The settle account pays the gas of every pool transfer, so
-the chain never shows the depositing account sending or withdrawing; fund it from a source that
-never touched the other.
+The ethereum account only deposits. The settle account sends every pool transfer and pays its
+gas, so the chain never shows the depositing account sending or withdrawing; fund it from a
+source that never touched the other. Every insert, payment and withdrawal of the wallet comes
+from that one settle account, so they are linked to each other in public, and a payee sees it.
+Never type the 24 words into another wallet: the two accounts sit at common paths, and another
+wallet would ask a node about both together.
+
+A withdrawal to a contract that refuses 2,300 gas of ETH waits in the pool as a credit;
+`lonewolf claim 0x... eth` pays it out.
 
 ```mermaid
 %%{init: {'theme':'neutral'}}%%
@@ -191,7 +211,7 @@ flowchart TB
     Q -->|"insert"| T["note tree"]
     T -->|"send, private"| T
     T -->|"withdraw, public"| F["a fresh Ethereum account"]
-    S -.->|"pays the gas of insert, send, withdraw"| T
+    S -.->|"sends insert, send, withdraw, and pays their gas"| T
     N -.->|"receives private payments"| T
 ```
 
@@ -243,9 +263,17 @@ The threat model, the assumptions and what lies out of reach are in
 | Step | Public | Hidden |
 |---|---|---|
 | Deposit | sender, asset, amount | who owns the note it becomes |
-| Private payment | that a transfer happened, and its asset | who paid, who was paid, how much |
-| Withdrawal | recipient, asset, amount | which deposit it came from |
-| Every request | a Tor exit | your IP address |
+| Insert | the settle account that sent it, which queued notes entered | who owns those notes |
+| Private payment | the settle account that sent it, that a transfer happened, its asset | who was paid, how much |
+| Withdrawal | the settle account that sent it, recipient, asset, amount | which deposit it came from |
+| Every request | a Tor exit; the node also sees which accounts are asked about | your IP address |
+
+The pool hides amounts and receivers inside it, not the sender of a transfer. All transfers of
+one wallet come from its settle account and are linked to each other, and the payee of a
+private payment sees the settle account of the payer. If you insert a note soon after paying
+it, the chain links the payment to its sender: the wallet inserts the oldest waiting notes,
+whoever they belong to, so let other transfers insert yours, or wait. Anyone who knows a nox1
+address can pay it a small note, and that note is public in the queue.
 
 One private payment, end to end:
 
@@ -267,11 +295,12 @@ sequenceDiagram
     L->>O: signed settle, to a private relay
     O->>P: settle(record, proof)
     P->>P: verify the STARK, spend two notes, add three
-    P-->>Y: the chain shows a transfer and its asset, nothing more
+    P-->>Y: the chain shows the settle account, a transfer and its asset
 ```
 
-Your privacy is the other users of the pool. Wait between a deposit and a withdrawal, use round
-amounts, withdraw to a fresh account. `lonewolf guide` holds the privacy guide offline;
+Your privacy is the other users of the pool, and today they are few: the pool on mainnet has
+seen one public test run. Wait between a deposit and a withdrawal, use round amounts, withdraw
+to a fresh account. `lonewolf guide` holds the privacy guide offline;
 [docs/privacy.md](docs/privacy.md) gives the same guide with the reasons.
 
 ## Measured
@@ -286,7 +315,7 @@ and two withdrawals, every balance checked to the wei.
 | `insert` | 3,419,798 |
 | `send 0.004 eth nox1...` | 3,392,801 |
 | `withdraw 0.004 eth 0x...` | 3,424,392 |
-| `withdraw 0.006 eth` | 3,375,543 |
+| `withdraw 0.006 eth 0x... --to-self` | 3,375,543 |
 
 ```mermaid
 %%{init: {'theme':'neutral', 'themeVariables': {'xyChart': {'plotColorPalette': '#555555'}}}}%%
@@ -314,7 +343,7 @@ At a fee of 1 gwei a pool transfer costs about 0.0034 ETH.
 | Making tagged words fails with chance below 2^-350 | `formal/Lonewolf/Words.lean` | Lean 4 |
 | Block dates are right for every day of 1970 to 2105 | `formal/Lonewolf/Time.lean` | Lean 4 |
 | Signed transactions are byte for byte what Foundry signs | `src/tx/sign_test.rs` | test |
-| The wallet core is the one NØNOS ships | `ci/vendor_check.sh` | byte compare |
+| The wallet core is the one NØNOS ships | `ci/vendor_check.sh` | git tree compare |
 
 `ci/lean_axioms.sh` builds the proofs and lists the axioms each theorem rests on: no `sorry`, no
 native code. The proofs of the pool, its circuit and its STARK are in
@@ -325,10 +354,14 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 - **Pre-audit.** Neither the pool nor LØNEWOLF has had an external audit. Start with amounts you
   can afford to lose.
+- **A small crowd.** The pool on mainnet has seen one public test run. Until many people use it,
+  a deposit and a withdrawal are easy to pair.
 - **One step of the soundness bound** (DEEP with δ, NON-OS/STARKs docs/03 section 3.4) has no
   outside review yet.
-- **Platforms.** Built and tested on every push: Linux x86_64 and aarch64, macOS on Apple silicon
-  and Intel, Windows x86_64. Android aarch64, for Termux, is built on every push.
+- **Platforms.** Built and tested on every push and pull request: Linux x86_64 and aarch64, macOS on Apple silicon
+  and Intel, Windows x86_64. Android aarch64, for Termux, is built on every push and pull
+  request. `ci/release_build.sh` builds a binary that holds no path of the machine it was built
+  on; two builds in different folders gave the same SHA-256.
 
 ## Docs
 
@@ -341,7 +374,7 @@ native code. The proofs of the pool, its circuit and its STARK are in
 - [SECURITY.md](SECURITY.md): how to report a vulnerability.
 
 The screen is drawn in black and white. `--no-color` or `NO_COLOR` turns colour off,
-`LONEWOLF_STILL=1` turns motion off, and `--json` prints one JSON document and nothing else.
+`LONEWOLF_STILL=1` turns motion off, and `--json` prints one JSON document on stdout.
 
 ## Banners
 

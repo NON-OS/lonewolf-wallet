@@ -5,13 +5,18 @@
 //! anything else is read from it, and one that refuses a request (an error
 //! and no result, such as a log range past its plan) hands it to the next.
 
-use serde_json::{json, Value};
-use shield_pool_wallet::Chain;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use serde_json::json;
 
 use super::agent::agent;
 use super::hosts::{checked_url, is_local, is_onion, CHAIN_ID, READ, SEND};
 use super::reply::{quantity, refused, result};
 use super::route::Route;
+
+/// The next stream number: every set of agents of a run gets numbers of its
+/// own, so under Tor no two sets share a circuit.
+static STREAMS: AtomicUsize = AtomicUsize::new(0);
 
 pub struct Rpc {
     /// Each node with the agent that reaches it, a circuit of its own.
@@ -24,12 +29,17 @@ pub struct Rpc {
     checked: Vec<bool>,
     /// Whether any node has answered yet.
     pub(super) answered: bool,
+    /// The route and the node named, to open the same nodes over fresh circuits.
+    pub(super) route: Route,
+    pub(super) own: Option<String>,
 }
 
 impl Rpc {
     /// The nodes of `route`: `own` alone when the person names a node, else
     /// the public nodes of mainnet. A node on this machine is the only one
-    /// asked without Tor or Nym; an onion only through Tor.
+    /// asked without Tor or Nym; an onion only through Tor. A signed
+    /// transaction goes to the private relays over the route, also with a
+    /// node of your own, unless that node runs on this machine.
     pub fn new(route: &Route, own: Option<&str>) -> Result<Rpc, String> {
         if matches!(route, Route::Local) != own.is_some_and(is_local) {
             return Err(String::from("Only a node on this machine is asked without Tor or Nym."));
@@ -38,17 +48,20 @@ impl Rpc {
             return Err(String::from("An .onion node is reached only through Tor; drop --nym."));
         }
         let (read, send) = match own {
-            Some(url) => (vec![checked_url(url)?], vec![checked_url(url)?]),
+            Some(url) if matches!(route, Route::Local) => (vec![checked_url(url)?], vec![checked_url(url)?]),
+            Some(url) => (vec![checked_url(url)?], SEND.map(String::from).to_vec()),
             None => (READ.map(String::from).to_vec(), SEND.map(String::from).to_vec()),
         };
+        let base = STREAMS.fetch_add(read.len().saturating_add(send.len()), Ordering::Relaxed);
         let mut agents: Vec<(String, ureq::Agent)> = Vec::new();
         for url in read.iter().chain(&send) {
             if agents.iter().all(|(u, _)| u != url) {
-                agents.push((url.clone(), agent(route, agents.len(), own.is_some())?));
+                agents.push((url.clone(), agent(route, base.saturating_add(agents.len()), own.is_some())?));
             }
         }
         let checked = vec![false; read.len()];
-        Ok(Rpc { agents, read, send, at: 0, checked, answered: false })
+        let (route, own) = (route.clone(), own.map(String::from));
+        Ok(Rpc { agents, read, send, at: 0, checked, answered: false, route, own })
     }
 
     pub(super) fn post(&self, url: &str, body: &str) -> Result<Vec<u8>, String> {
@@ -96,18 +109,6 @@ impl Rpc {
             }
         }
         refusal.ok_or(last)
-    }
-
-    /// The result of `method`, or the error the node gave.
-    pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
-        result(&self.ask_raw(body.as_bytes())?)
-    }
-}
-
-impl Chain for Rpc {
-    fn ask(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
-        self.ask_chain(body)
     }
 }
 

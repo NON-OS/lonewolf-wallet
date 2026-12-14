@@ -20,8 +20,9 @@ const GROUPS: [(&str, &[(&str, &str)]); 4] = [
             ("balance", "what the wallet holds, in the open and in the pool"),
             ("deposit", "from the Ethereum account into the pool:  deposit 0.1 eth"),
             ("send", "pay a nox1 address privately:  send 0.05 eth nox1..."),
-            ("withdraw", "out of the pool to a fresh Ethereum account"),
+            ("withdraw", "out of the pool to a fresh account:  withdraw 0.05 eth 0x..."),
             ("insert", "pending notes into the tree, so they can be spent"),
+            ("claim", "a payout the pool holds for a receiver that refused it"),
         ],
     ),
     (

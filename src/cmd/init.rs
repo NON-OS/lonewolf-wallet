@@ -7,7 +7,8 @@
 
 use std::path::Path;
 
-use super::init_words::{check, password, show, wipe};
+use super::init_show::show;
+use super::init_words::{check, password, wipe};
 use super::open::account;
 use crate::keys::eth::{checksummed, Signer};
 use crate::keys::seal::STRONG;
@@ -17,7 +18,11 @@ use crate::ui::{ask, banner, meter, motion, panel, style};
 pub fn run(home: Option<&Path>, restore: bool) -> Result<(), String> {
     let path = vault::path(home)?;
     if path.exists() {
-        return Err(format!("A wallet is already at {}. LØNEWOLF never replaces a vault.", path.display()));
+        return Err(format!(
+            "A wallet is already at {}. LØNEWOLF never replaces a vault.\n\
+             To restore words into another folder: lonewolf --home NEWDIR init --restore",
+            path.display()
+        ));
     }
     let flow = if restore { "RESTORE" } else { "NEW WALLET" };
     wipe();
@@ -72,18 +77,9 @@ pub fn run(home: Option<&Path>, restore: bool) -> Result<(), String> {
     panel::row("vault", &path.display().to_string());
     panel::row("ethereum", &eth);
     panel::row("settle", &checksummed(&Signer::settle(&words)?.address));
-    panel::row("private nox1", &short(&nox1));
+    panel::row("private nox1", &super::read::nox_shown(&nox1));
     panel::row("in full", "lonewolf address --full, to copy and share");
     panel::done("The wallet is made.");
-    panel::tip("Next: lonewolf guide, then lonewolf doctor. Fund the Ethereum account only with what gas needs.");
+    panel::tip("Next: lonewolf guide, then lonewolf doctor. The ethereum account holds what you deposit; the settle account holds the ETH for gas of every pool transfer. Fund the two from sources that never meet.");
     Ok(())
-}
-
-/// A long address cut to its two ends, enough to recognise it.
-fn short(text: &str) -> String {
-    let tail = text.len().saturating_sub(12);
-    match (text.get(..24), text.get(tail..)) {
-        (Some(head), Some(end)) if tail > 24 => format!("{head}…{end}"),
-        _ => text.to_string(),
-    }
 }

@@ -7,6 +7,7 @@
 //! slot, so from a block of known time the head can be bounded here, with
 //! twice that rate and a day of room, without asking anyone.
 
+use shield_pool_wallet::Chain;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
@@ -45,6 +46,7 @@ impl Rpc {
     /// past the clock is refused.
     pub(super) fn ask_chain(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
         let reply = if self.answered { self.ask_pinned(body)? } else { self.ask_raw(body)? };
+        let reply = canonical(&reply)?;
         let asks_head = body.windows(15).any(|w| w == b"eth_blockNumber");
         if asks_head {
             let head = result(&reply).ok().as_ref().and_then(quantity).unwrap_or(u128::MAX);
@@ -52,6 +54,20 @@ impl Rpc {
         }
         Ok(reply)
     }
+}
+
+impl Chain for Rpc {
+    fn ask(&mut self, body: &[u8]) -> Result<Vec<u8>, String> {
+        self.ask_chain(body)
+    }
+}
+
+/// The reply parsed once and written back compact: the core and the checks
+/// here then read one and the same value, whatever spacing or repeated key
+/// the node sent.
+fn canonical(reply: &[u8]) -> Result<Vec<u8>, String> {
+    let v: Value = serde_json::from_slice(reply).map_err(|_| String::from("A node answered something not JSON."))?;
+    serde_json::to_vec(&v).map_err(|e| e.to_string())
 }
 
 fn sane(head: u64) -> Result<u64, String> {

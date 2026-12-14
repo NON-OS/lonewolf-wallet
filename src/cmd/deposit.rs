@@ -19,8 +19,12 @@ use crate::ui::panel;
 pub fn run(c: &mut Ctx, amount: &str, asset_name: &str) -> Result<(), String> {
     let a = named(asset_name)?;
     let base = base_of(amount, a.decimals)?;
+    let label = format!("{} {}", shown(base, a.decimals, 9), a.name);
+    super::notes::deposit(base, &crate::ui::hero::trimmed(&label));
     let (words, signer) = unlock(c.home.as_deref())?;
-    let unit = crate::pool::unit::checked(&mut c.rpc, &a)?;
+    // Every question about the deposit account goes over circuits of its own.
+    let mut id = c.rpc.apart()?;
+    let unit = crate::pool::unit::checked(&mut id, &a)?;
     let units = units_of(base, unit, a.decimals)?;
     let d = account(&words)?.deposit(&a.address, units, unit).map_err(|e| e.to_string())?;
     let eth = asset::is_eth(&a);
@@ -33,24 +37,32 @@ pub fn run(c: &mut Ctx, amount: &str, asset_name: &str) -> Result<(), String> {
     if d.cost != base || !pay_right || !approve_right {
         return Err(String::from(NOT_ASKED));
     }
-    let label = format!("{} {}", shown(base, a.decimals, 9), a.name);
     panel::heading(&format!("Deposit {label} into the pool"));
     panel::row("pool fee", "none: the pool takes exactly the amount");
-    if !eth && token_balance(&mut c.rpc, &a.address, &signer.address)? < base {
+    if !eth && token_balance(&mut id, &a.address, &signer.address)? < base {
         return Err(format!("The account holds less than {label}. Nothing was signed."));
     }
     if let Some(ap) = d.approve {
         let mut ask = selector("allowance(address,address)");
         ask.extend(padded(&signer.address));
         ask.extend(padded(&POOL));
-        if word(&call(&mut c.rpc, &a.address, &ask)?) != Some(base) {
+        if word(&call(&mut id, &a.address, &ask)?) != Some(base) {
             let what = format!("APPROVE {label} TO THE POOL");
-            send(&mut c.rpc, &signer, Call { to: ap.to, value: 0, data: ap.data, what }, &c.gas, c.yes)?;
+            let rows = vec![("allows", format!("the pool to take {label}"))];
+            let approve = Call { to: ap.to, value: 0, data: ap.data, what, rows, tail: None };
+            send(&c.rpc, &signer, approve, &c.how)?;
         }
     }
     let what = format!("DEPOSIT {label}");
-    send(&mut c.rpc, &signer, Call { to: d.pay.to, value: d.pay.value, data: d.pay.data, what }, &c.gas, c.yes)?;
-    panel::done(&format!("{label} deposited. The note is pending until it is inserted."));
-    panel::tip("A deposit is public. Wait hours or days before you withdraw, and withdraw a different amount.");
+    let rows = vec![("pays in", format!("{label}, from the deposit account, in the open"))];
+    send(&c.rpc, &signer, Call { to: d.pay.to, value: d.pay.value, data: d.pay.data, what, rows, tail: None }, &c.how)?;
+    panel::done(&format!(
+        "{label} deposited. The note waits in the queue and becomes spendable when any later transfer, \
+         of anyone, inserts it."
+    ));
+    panel::tip(
+        "A deposit is public. Inserting it yourself soon after paying links the payment to the settle account; \
+         let a later transfer insert it. Wait hours or days before you withdraw, and withdraw a different amount.",
+    );
     Ok(())
 }

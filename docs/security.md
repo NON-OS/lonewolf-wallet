@@ -12,7 +12,7 @@ holds it.
 | A thief of the vault file | try passwords offline | Argon2id at 256 MiB and 3 passes; a vault naming less than 64 MiB or 3 passes is refused |
 | Another program as the same user | read memory or a core dump | no core file; on Linux not dumpable, so no `ptrace` and no `/proc` reading |
 | A wrong or tampered call | pay the wrong account or more than asked | every call read back against the request, reviewed, then signed only on `sign` |
-| A chain observer | read deposits, withdrawals and gas payers | the pool hides payments; two accounts keep deposits apart from transfers |
+| A chain observer | read deposits, withdrawals and gas payers; link every transfer of one settle account | the pool hides amounts and payees; two accounts keep deposits apart from transfers; the settle account is public (see [privacy.md](privacy.md)) |
 | A hostile terminal string | inject escape sequences through chain data | outside text is cleaned before it reaches the screen |
 
 ## Keys
@@ -23,7 +23,8 @@ holds it.
   tagged words fails with chance below 2^-350 (`formal/Lonewolf/Words.lean`).
 - **Derivation.** Two secp256k1 accounts, `m/44'/60'/0'/0/0` (ethereum, deposits only) and
   `m/44'/60'/0'/0/1` (settle, every pool transfer), and the X-Wing keys of the notes, a hybrid of
-  ML-KEM-768 and X25519.
+  ML-KEM-768 and X25519. These are common paths: another wallet given the words would find
+  both accounts and ask one node about them together. Never type the words into another wallet.
 - **At rest.** `src/keys/vault.rs` and `src/keys/seal.rs`: Argon2id (256 MiB, 3 passes) from a
   password of 12 characters or more, XChaCha20-Poly1305 with the cost, the salt and the account
   as associated data. A vault naming more than 4 GiB or 64 passes is refused too, so a file
@@ -46,8 +47,12 @@ holds it.
 - Each node gets its own circuit, so two nodes cannot join requests by their exit.
 - Hostnames resolve at the exit. The program has no DNS lookup of its own and refuses one rather
   than ask the local resolver.
-- `--rpc` sends everything to one node of yours; a node on this machine is asked directly.
-- Transactions go to a private relay (Flashbots Protect, then MEV Blocker), not the public mempool.
+- A node sees which accounts it is asked about. The ethereum account and the settle account are
+  asked about on separate circuits, and the whole waiting queue of the pool is read, not only
+  the notes of this wallet.
+- `--rpc` sends every read to one node of yours; a node on this machine is asked directly.
+- Transactions go to a private relay (Flashbots Protect, then MEV Blocker), not the public
+  mempool, with `--rpc` too.
 
 ## Chain data
 
@@ -69,6 +74,7 @@ holds it.
 - A deposit must pay the pool exactly the amount, and approve exactly the amount.
 - A private payment must bring nothing in and pay nothing out.
 - A withdrawal must pay exactly the amount asked, in the asset asked, to the named account.
+  The receiver must be named; there is no default.
 - No transfer pays a relayer: both fee fields must be zero, and the settle account pays the gas.
 - The review shows from, to, value, data, gas limit, fee and the most it can cost; Lean proves
   that "most" bounds what any block can charge and that no signed fee exceeds the cap
@@ -91,6 +97,10 @@ holds it.
 ## Out of reach
 
 - The chain shows every deposit and withdrawal with its account and amount. Privacy between them
-  comes from the other users of the pool; see [privacy.md](privacy.md).
+  comes from the other users of the pool, and today they are few: one public test run on
+  mainnet. See [privacy.md](privacy.md).
+- Every insert, payment and withdrawal of a wallet is sent by its one settle account, so they
+  are linked to each other in public, and a payee sees the settle account of the payer.
+- Anyone who knows a nox1 address can pay it a small note, which is public in the queue.
 - No external audit has been made of LØNEWOLF or of the pool. Start with amounts you can afford to
   lose.

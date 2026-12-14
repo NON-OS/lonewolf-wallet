@@ -3,6 +3,35 @@
 Nothing here asks you to trust this repository. Each check below runs from a clean clone and
 sends no transaction.
 
+## 0. The source you build
+
+Releases are tags signed with one SSH key. Its public key is in `allowed_signers` at the root
+of this repository, with the fingerprint
+`SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`. Compare that fingerprint with one you
+got from another place before you trust the file.
+
+```
+git clone https://github.com/NON-OS/lonewolf
+cd lonewolf
+ssh-keygen -lf allowed_signers
+git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag v1.0.0
+git rev-parse 'v1.0.0^{}'
+git checkout v1.0.0
+cargo install --locked --path .
+```
+
+`verify-tag` prints `Good "git" signature for ekisanon@proton.me with ED25519 key
+SHA256:s7gVWa+ML5+3sX1HPrdcfvTsQEiIDmADjeRYdBp/4yA`. `git rev-parse` prints the commit the tag
+names; it must equal the commit published with the release:
+
+```
+v1.0.0  11a7180f0b223fabe95d0958c126eb5f0d4dccc48e699be4914fa2bcdeeae991
+```
+
+`ci/release_build.sh` builds the binary with the paths of the checkout and of the cargo home
+replaced, and prints its SHA-256. Two builds of one commit with the same compiler give the same
+hash, wherever they run.
+
 ## 1. The pool on chain
 
 LØNEWOLF holds the pool to one code hash, `CODEHASH` in `src/pool/mod.rs`:
@@ -26,10 +55,17 @@ NON-OS/shielded-pool builds, rebuild all 20 contracts and check the whole deploy
 ```
 git clone --branch v1.0.0 https://github.com/NON-OS/shielded-pool
 cd shielded-pool
+git rev-parse 'v1.0.0^{}'
+python3 -m venv .venv && . .venv/bin/activate
+pip install --require-hashes -r contracts/src/compiler.lock
 python3 contracts/verifier/yul/build.py --check
 python3 contracts/deploy/hashes.py
 python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --state contracts/deploy/mainnet.json --verify --no-stake
 ```
+
+`git rev-parse` must print `41fa982e5fa1493b9fd91e5868941d2d28d16494`, the revision
+`Cargo.toml` of LØNEWOLF names for the pool crates. The Vyper compiler and every package it
+needs are installed from `contracts/src/compiler.lock`, each held to its SHA-256.
 
 The last command plans the deployment again from the deployer and its nonce, checks that every
 address holds exactly the planned code, and that the deployed verifier accepts the pinned
@@ -44,20 +80,36 @@ Poseidon2, is raw bytecode, held to its code hash by the same command.
 ## 2. The vendored wallet core
 
 The proving and note code of LØNEWOLF is the wallet core of NØNOS, copied under `vendor/`. The
-copy must equal, byte for byte, the crates of NON-OS/microkernel at the commit in `vendor/PIN`:
+copy must equal, path for path, byte for byte and mode for mode, the crates of
+NON-OS/microkernel at the commit in `vendor/PIN`, and that commit must be on microkernel main:
 
 ```
 bash ci/vendor_check.sh
 ```
 
-Those crates pin NON-OS/shielded-pool and NON-OS/STARKs by git revision in `Cargo.lock`, so
-the prover in this wallet is the prover those repositories test.
+The check compares git tree ids, refuses a symbolic link under `vendor/`, and refuses a
+`[patch]` or `[replace]` section in `Cargo.toml` or a `.cargo/config` file, so no crate is
+swapped at build time.
+
+The pool crates, `shielded-pool-core`, `stark8`, `air8`, `nonos_hd` and `nonos_seal`, come
+from NON-OS/shielded-pool at one git revision, `41fa982e5fa1493b9fd91e5868941d2d28d16494`, named
+in `Cargo.toml` and held in `Cargo.lock`. The STARK prover reaches this wallet only as source
+vendored inside that repository (`vendor/README.md` there names its NON-OS/STARKs commit and
+the hash of its archive); LØNEWOLF does not fetch NON-OS/STARKs itself. `ml-kem` is held in `Cargo.lock` at
+0.3.4, the version NON-OS/shielded-pool tests with.
+
+With [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) installed, `deny.toml` allows
+crates from crates.io and from NON-OS/shielded-pool only:
+
+```
+cargo deny check advisories sources bans
+```
 
 ## 3. The build and the tests
 
 ```
 cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
+cargo clippy --locked --release --all-targets -- -D warnings
 bash ci/line_ratchet.sh
 cargo test --locked --release
 cargo build --locked --release

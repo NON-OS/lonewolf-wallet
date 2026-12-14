@@ -67,3 +67,16 @@ fn a_settle_that_pays_a_relayer_or_a_tip_is_refused() {
         assert!(!settle_ok(&data, &asked));
     }
 }
+
+#[test]
+fn a_claim_names_exactly_its_receiver_and_asset() {
+    let mut data = selector("claim(address,address)").to_vec();
+    data.extend([0u8; 12]);
+    data.extend([7u8; 20]);
+    data.extend([0u8; 32]);
+    assert!(claim_ok(&data, &[7; 20], &[0; 20]));
+    assert!(!claim_ok(&data, &[8; 20], &[0; 20]));
+    assert!(!claim_ok(&data, &[7; 20], &[1; 20]));
+    data.push(0);
+    assert!(!claim_ok(&data, &[7; 20], &[0; 20]));
+}

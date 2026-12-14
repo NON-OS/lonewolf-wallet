@@ -69,7 +69,12 @@ pub fn open(text: &str, password: &str) -> Result<(Zeroizing<String>, String), S
     }
     let words = XChaCha20Poly1305::new(k.as_ref().into())
         .decrypt(XNonce::from_slice(&nonce), Payload { msg: &unhex(&sealed)?, aad: aad.as_bytes() })
-        .map_err(|_| String::from("Wrong password, or the vault was changed."))?;
+        .map_err(|_| {
+            String::from(
+                "Wrong password, or the vault was changed.\n\
+                 With the recovery words, restore into another folder: lonewolf --home NEWDIR init --restore",
+            )
+        })?;
     let words = Zeroizing::new(String::from_utf8(words).map_err(|_| String::from("The vault is garbled."))?);
     Ok((words, account))
 }

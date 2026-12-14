@@ -30,18 +30,24 @@ pub fn password(prompt: &str) -> Result<Zeroizing<String>, String> {
         .map_err(|e| format!("The password could not be read: {e}"))
 }
 
-/// One line typed by the person, trimmed.
+/// One line typed by the person, trimmed. The question goes to stderr
+/// under `--json`, so stdout keeps its one document.
 pub fn line(prompt: &str) -> Result<Zeroizing<String>, String> {
     super::card::flush();
-    print!("{}", asked(prompt));
-    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    if super::style::json() {
+        eprint!("{}", asked(prompt));
+    } else {
+        print!("{}", asked(prompt));
+    }
+    std::io::stdout().flush().and_then(|()| std::io::stderr().flush()).map_err(|e| e.to_string())?;
     let mut got = Zeroizing::new(String::new());
     std::io::stdin().lock().read_line(&mut got).map_err(|e| e.to_string())?;
     Ok(Zeroizing::new(got.trim().to_string()))
 }
 
-/// The typed confirmation: the person types `word` or nothing is signed.
-pub fn confirm(word: &str, yes: bool) -> Result<(), String> {
+/// The typed confirmation: the person types `word`, then `tail` where an
+/// address has no checksum to catch a mistyped character, or nothing is signed.
+pub fn confirm(word: &str, yes: bool, tail: Option<&str>) -> Result<(), String> {
     super::card::flush();
     if yes {
         return Ok(());
@@ -50,11 +56,15 @@ pub fn confirm(word: &str, yes: bool) -> Result<(), String> {
         return Err(String::from("Nothing was signed: confirm in a terminal, or pass --yes."));
     }
     let typed = line(&format!("type {word} to sign, anything else stops"))?;
-    if typed.as_str() == word {
-        Ok(())
-    } else {
-        Err(String::from("Stopped. Nothing was signed."))
+    if typed.as_str() != word {
+        return Err(String::from("Stopped. Nothing was signed."));
     }
+    let Some(tail) = tail else { return Ok(()) };
+    let typed = line("type the last 6 characters of the receiver, from where you copied it")?;
+    if !typed.eq_ignore_ascii_case(tail) {
+        return Err(format!("Those are not the last 6 characters of the receiver ({tail}). Nothing was signed."));
+    }
+    Ok(())
 }
 
 /// A secret line, such as recovery words: hidden in a terminal, one line

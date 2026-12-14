@@ -1,0 +1,19 @@
+# LØNEWOLF · the NØNOS shielded pool from a terminal
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# cargo deny check advisories sources bans
+# Crates come from crates.io and from NON-OS/shielded-pool, nowhere else.
+
+[advisories]
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/NON-OS/shielded-pool"]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true

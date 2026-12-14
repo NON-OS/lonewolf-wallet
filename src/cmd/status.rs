@@ -46,7 +46,7 @@ pub fn guard(rpc: &mut Rpc) -> Result<(), String> {
     if format!("0x{}", hex(&keccak256(&code))) != CODEHASH {
         return Err(refused());
     }
-    if let Some(Ok(other)) = rpc.second("eth_getCode", json!([checksummed(&POOL), "latest"])) {
+    if let Some(other) = rpc.second("eth_getCode", json!([checksummed(&POOL), "latest"]))? {
         let other = unhex(other.as_str().and_then(|s| s.strip_prefix("0x")).unwrap_or(""))?;
         if format!("0x{}", hex(&keccak256(&other))) != CODEHASH {
             return Err(refused());

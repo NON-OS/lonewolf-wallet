@@ -8,10 +8,10 @@
 //! carries.
 
 use super::card;
-use super::frame::{reverse, spread, wide};
-use super::hero::figure;
+use super::frame::{reverse, wide};
+pub use super::review::{kept, review};
 use super::style::{ash, bold, json, moon, paint, Rgb, AMBER, BLOOD, ICE, VENOM};
-use super::text::{clean, pad, width, wrap};
+use super::text::{pad, whole, wrap};
 use super::value::styled;
 
 const NAME: usize = 14;
@@ -42,34 +42,6 @@ pub fn check(name: &str, ok: bool, said: &str) {
     super::motion::beat(70);
 }
 
-/// The frame around a transaction under review: what `sign` signs, under
-/// the figure it moves.
-pub fn review(title: &str, rows: &[(&str, String)]) {
-    card::flush();
-    if json() {
-        return;
-    }
-    let label_of = |n: &str| pad(&ash(&n.to_uppercase()), 16);
-    let lines: Vec<String> = rows.iter().map(|(n, v)| format!("{}{}", label_of(n), styled(v))).collect();
-    let inner = lines.iter().map(|l| width(l)).chain([wide().saturating_sub(4)]).max().unwrap_or(60);
-    let edge = |s: &str| paint(ICE, s);
-    let verb = title.split(' ').next().unwrap_or("").to_uppercase();
-    let label = format!(" REVIEW · {verb} ");
-    let bar = "━".repeat(inner.saturating_add(1).saturating_sub(width(&label)));
-    println!("\n  {}{}{}", edge("┏━"), bold(ICE, &label), edge(&format!("{bar}┓")));
-    let framed = |line: &str| println!("  {} {} {}", edge("┃"), pad(line, inner), edge("┃"));
-    framed("");
-    let amount = figure(title).map_or_else(|| moon(title), |f| moon(&f));
-    framed(&spread(&amount, &bold(AMBER, "NOTHING IS SIGNED YET"), inner));
-    framed(&ash(title));
-    framed("");
-    for line in &lines {
-        framed(line);
-    }
-    framed("");
-    println!("  {}", edge(&format!("┗{}┛", "━".repeat(inner.saturating_add(2)))));
-}
-
 /// A callout: the status word on an edge of its colour, the first line
 /// bright, the rest quieter, all wrapped to the grid.
 fn callout(word: &str, ink: Rgb, said: &str) -> String {
@@ -77,7 +49,7 @@ fn callout(word: &str, ink: Rgb, said: &str) -> String {
     let room = wide().saturating_sub(12).max(24);
     let edge = paint(ink, "▌");
     let mut out = String::new();
-    for (i, line) in said.lines().flat_map(|l| wrap(&clean(l.trim_start()), room)).enumerate() {
+    for (i, line) in said.lines().flat_map(|l| wrap(&whole(l.trim_start()), room)).enumerate() {
         let word = if loud { reverse(&format!(" {word} ")) } else { bold(ink, word) };
         let (head, text) = if i == 0 { (pad(&word, 8), moon(&line)) } else { (pad("", 8), ash(&line)) };
         out.push_str(&format!("\n  {edge} {head}  {text}"));
@@ -92,11 +64,10 @@ pub fn done(said: &str) {
     }
 }
 
+/// A warning, on stderr, also with `--json`: it is said before anything is signed.
 pub fn warn(said: &str) {
     card::flush();
-    if !json() {
-        eprintln!("{}", callout("WARN", AMBER, said));
-    }
+    eprintln!("{}", callout("WARN", AMBER, said));
 }
 
 /// A privacy tip under a finished command, from the guide.

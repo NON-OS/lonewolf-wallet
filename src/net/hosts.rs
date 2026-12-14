@@ -48,3 +48,30 @@ pub fn checked_url(url: &str) -> Result<String, String> {
         ))
     }
 }
+
+/// Whether `url` seems to carry an API key: a long run of letters and
+/// digits in its path or query, or a query named like a key or a token.
+/// Such a key names its owner to the node with every request.
+pub fn keyed(url: &str) -> bool {
+    let rest = url.split_once("://").map_or("", |(_, r)| r);
+    let tail = rest.find(['/', '?']).and_then(|i| rest.get(i..)).unwrap_or("");
+    let lower = tail.to_ascii_lowercase();
+    let named = ["key", "token", "secret", "auth"].iter().any(|k| lower.contains(k));
+    let long = tail.split(['/', '?', '&', '=', '#']).any(|part| {
+        part.len() >= 16
+            && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            && part.bytes().any(|b| b.is_ascii_digit())
+    });
+    named || long
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_key_in_a_node_url_is_seen() {
+        assert!(super::keyed("https://eth-mainnet.example.io/v2/a1B2c3D4e5F6g7H8i9J0"));
+        assert!(super::keyed("https://node.example/rpc?apikey=x"));
+        assert!(!super::keyed("https://node.example/rpc"));
+        assert!(!super::keyed("http://127.0.0.1:8545"));
+    }
+}

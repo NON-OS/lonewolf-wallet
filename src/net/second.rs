@@ -10,11 +10,25 @@ use serde_json::{json, Value};
 use super::reply::{refused, result};
 use super::Rpc;
 
+const ALONE: &str = "Only one node answered, so its answer could not be checked against another. \
+                     Nothing was shown or signed; try again in a minute.";
+
 impl Rpc {
-    /// The answer of another node on mainnet, or none where the route has
-    /// only one node, or no other node answered.
-    pub fn second(&mut self, method: &str, params: Value) -> Option<Result<Value, String>> {
+    /// The result of `method`, or the error the node gave.
+    pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
+        result(&self.ask_raw(body.as_bytes())?)
+    }
+
+    /// The answer of another node on mainnet; none only where the route has
+    /// one node, the one the person named. Where it has more and no other
+    /// node answers, the read stops: a check that one node alone could
+    /// skip, by making the others fail, is no check.
+    pub fn second(&mut self, method: &str, params: Value) -> Result<Option<Value>, String> {
         let n = self.read.len();
+        if n < 2 {
+            return Ok(None);
+        }
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();
         for turn in 1..n {
             let i = self.at.wrapping_add(turn).checked_rem(n).unwrap_or(0);
@@ -24,11 +38,21 @@ impl Rpc {
             let url = self.read.get(i).cloned().unwrap_or_default();
             if let Ok(reply) = self.post(&url, &body) {
                 if !refused(&reply) {
-                    return Some(result(&reply));
+                    if let Ok(v) = result(&reply) {
+                        return Ok(Some(v));
+                    }
                 }
             }
         }
-        None
+        Err(String::from(ALONE))
+    }
+
+    /// The same nodes over fresh circuits, asking first another node than
+    /// this one: what is read there is not tied to what is read here.
+    pub fn apart(&self) -> Result<Rpc, String> {
+        let mut other = Rpc::new(&self.route, self.own.as_deref())?;
+        other.at = self.at.wrapping_add(1).checked_rem(other.read.len()).unwrap_or(0);
+        Ok(other)
     }
 
     /// One body to the node that answered last, and to no other.

@@ -12,3 +12,4 @@ mod path;
 pub mod seal;
 pub mod vault;
 pub mod words;
+mod words_read;

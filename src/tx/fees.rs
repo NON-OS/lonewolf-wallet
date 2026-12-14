@@ -27,9 +27,24 @@ pub struct Fees {
     pub max_fee: u128,
 }
 
-/// The fees of `speed`: the 25th, 50th or 90th percentile of the tips paid.
+/// The fees of `speed`: the 25th, 50th or 90th percentile of the tips paid,
+/// read from two nodes where the route has two. The tip, paid in full, is
+/// the lower of the two; the base fee the higher, which only raises what the
+/// transaction may pay at most, never what it pays. One node cannot raise
+/// the price alone.
 pub fn now(rpc: &mut Rpc, speed: Speed) -> Result<Fees, String> {
-    let history = rpc.call("eth_feeHistory", json!(["0x14", "latest", [25, 50, 90]]))?;
+    let ask = json!(["0x14", "latest", [25, 50, 90]]);
+    let (mut base, mut tip) = read(&rpc.call("eth_feeHistory", ask.clone())?, speed)?;
+    if let Some(other) = rpc.second("eth_feeHistory", ask)? {
+        let (b, t) = read(&other, speed)?;
+        (base, tip) = (base.max(b), tip.min(t));
+    }
+    let max_fee = base.saturating_mul(2).saturating_add(tip);
+    Ok(Fees { base, tip, max_fee })
+}
+
+/// The base fee of the next block and the median tip of `speed` in `history`.
+fn read(history: &Value, speed: Speed) -> Result<(u128, u128), String> {
     let base = history.get("baseFeePerGas").and_then(Value::as_array).and_then(|b| b.last()).and_then(quantity);
     let column = match speed {
         Speed::Slow => 0,
@@ -42,10 +57,8 @@ pub fn now(rpc: &mut Rpc, speed: Speed) -> Result<Fees, String> {
         .map(|rows| rows.iter().filter_map(|r| r.get(column).and_then(quantity)).collect())
         .unwrap_or_default();
     tips.sort_unstable();
-    let base = base.ok_or("The node gave no base fee.")?;
-    let tip = tips.get(tips.len() / 2).copied().unwrap_or(GWEI / 100).max(GWEI / 1000);
-    let max_fee = base.saturating_mul(2).saturating_add(tip);
-    Ok(Fees { base, tip, max_fee })
+    let base = base.ok_or("A node gave no base fee.")?;
+    Ok((base, tips.get(tips.len() / 2).copied().unwrap_or(GWEI / 100).max(GWEI / 1000)))
 }
 
 /// A decimal number of gwei as wei: "2", "0.25". At most 9 decimals.

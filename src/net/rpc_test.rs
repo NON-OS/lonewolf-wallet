@@ -1,9 +1,9 @@
 // LØNEWOLF · the NØNOS shielded pool from a terminal
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::*;
 use crate::net::hosts::checked_url;
 use crate::net::reply::{quantity, refused, result};
+use serde_json::Value;
 
 #[test]
 fn an_error_alone_hands_over_and_any_result_is_kept() {
@@ -37,4 +37,16 @@ fn a_node_is_https_or_on_this_machine() {
     assert!(checked_url("http://[::1]:8545").is_ok());
     assert!(checked_url("http://abcdef.onion/").is_ok());
     assert!(checked_url("https://node.example/\x1b[2J").is_err());
+}
+
+#[test]
+fn an_own_node_reads_and_the_relays_send() {
+    use crate::net::hosts::SEND;
+    use crate::net::{Route, Rpc};
+    let tor = Route::Tor { at: ([127, 0, 0, 1], 9050).into(), isolation: String::from("ab") };
+    let own = Rpc::new(&tor, Some("https://node.example")).map_err(|e| e.to_string());
+    assert_eq!(own.as_ref().map(|r| r.send.clone()), Ok(SEND.map(String::from).to_vec()));
+    assert_eq!(own.as_ref().map(|r| r.read.clone()), Ok(vec![String::from("https://node.example")]));
+    let local = Rpc::new(&Route::Local, Some("http://127.0.0.1:8545")).map(|r| r.send);
+    assert_eq!(local, Ok(vec![String::from("http://127.0.0.1:8545")]));
 }

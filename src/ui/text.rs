@@ -51,14 +51,17 @@ pub fn wrap(s: &str, cols: usize) -> Vec<String> {
 /// invisible characters are dropped, and the rest is cut at 240 characters,
 /// so no reply can move the cursor, write the clipboard or hide its words.
 pub fn clean(s: &str) -> String {
+    whole(s).chars().take(240).collect()
+}
+
+/// As `clean`, without the cut: for the text of this program itself.
+pub fn whole(s: &str) -> String {
     let unsafe_char = |c: char| {
         c.is_control()
             || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}')
             || matches!(c, '\u{061c}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}')
     };
-    let kept: String =
-        s.chars().map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).filter(|c| !unsafe_char(*c)).collect();
-    kept.chars().take(240).collect()
+    s.chars().map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).filter(|c| !unsafe_char(*c)).collect()
 }
 
 /// Whether `s` is a 32-byte hash as JSON-RPC writes one: 0x and 64 hex digits.
@@ -84,6 +87,8 @@ mod tests {
         assert_eq!(width(&pad("\x1b[38;5;81mab\x1b[0m", 5)), 5);
         assert_eq!(super::clean("ok\x1b]52;c;QQ==\x07\u{202e}cba\u{200b}"), "ok]52;c;QQ==cba");
         assert_eq!(super::clean("a\nb\u{9b}2J"), "a b2J");
+        assert_eq!(super::clean(&"x".repeat(300)).len(), 240);
+        assert_eq!(super::whole(&"x".repeat(300)).len(), 300);
         assert_eq!(super::capitals("Withdraw 1 ETH to 0xaBc"), "WITHDRAW 1 ETH TO 0xaBc");
         assert!(super::is_hash(&format!("0x{}", "ab".repeat(32))));
         assert!(!super::is_hash(&format!("0x{}\x1b", "ab".repeat(31))));

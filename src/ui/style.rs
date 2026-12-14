@@ -65,7 +65,7 @@ fn cube(c: Rgb) -> u8 {
         .saturating_add(step(c.2))
 }
 
-fn sgr(c: Rgb, bold: bool) -> Option<String> {
+pub fn sgr(c: Rgb, bold: bool) -> Option<String> {
     let weight = if bold { "1;" } else { "" };
     match DEPTH.load(Ordering::Relaxed) {
         TRUE => Some(format!("\x1b[{weight}38;2;{};{};{}m", c.0, c.1, c.2)),

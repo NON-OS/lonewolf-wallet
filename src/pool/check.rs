@@ -49,6 +49,14 @@ pub fn pay_ok(data: &[u8], asset: &[u8; 20], units: u64) -> bool {
         && is(word(data, 1), &units.to_be_bytes())
 }
 
+/// `claim(to, asset)` on the pool, exactly.
+pub fn claim_ok(data: &[u8], to: &[u8; 20], asset: &[u8; 20]) -> bool {
+    data.len() == 68
+        && data.starts_with(&selector("claim(address,address)"))
+        && is(word(data, 0), to)
+        && is(word(data, 1), asset)
+}
+
 /// What a settle may do: pay `out` units of `asset` to `receiver` (nothing
 /// for a private payment or an insert), with `own` as the payee.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

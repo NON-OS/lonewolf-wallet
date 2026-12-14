@@ -8,10 +8,17 @@ name: ci
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # elan-init.sh at elan v4.2.4, checked by hash before it runs. The same
+  # pin as the formal job of NON-OS/shielded-pool.
+  ELAN_COMMIT: 227caca133724d5516bee25c2aeb3e609478f2d8
+  ELAN_INIT_SHA256: a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53
 
 jobs:
   checks:
@@ -79,6 +86,9 @@ jobs:
       - run: rustup target add aarch64-linux-android
       - name: build for Termux on Android, aarch64
         run: |
+          # The runner image picks the NDK. Its version is printed here so
+          # a change shows in the log.
+          grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties"
           ndk="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           export CC_aarch64_linux_android="$ndk/aarch64-linux-android28-clang"
           export AR_aarch64_linux_android="$ndk/llvm-ar"
@@ -99,9 +109,13 @@ jobs:
           git init -q --object-format=sha256 .
           git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
           git checkout -q FETCH_HEAD
-      - name: install elan
+      - name: install elan, by commit and hash
+        shell: bash
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
-          sh elan-init.sh -y --default-toolchain none
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" \
+            "https://raw.githubusercontent.com/leanprover/elan/$ELAN_COMMIT/elan-init.sh"
+          echo "$ELAN_INIT_SHA256  $RUNNER_TEMP/elan-init.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: bash ci/lean_axioms.sh
