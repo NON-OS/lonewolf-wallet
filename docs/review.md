@@ -95,9 +95,10 @@ read. Held by `nothing_follows_the_result_and_other_keys_are_dropped`.
 - A receipt counts only when a second node holds the same hash, block and status
   (`src/tx/receipt.rs`, `confirmed`). A transaction is called dropped only when a second node
   also holds no receipt and counts the nonce past it.
-- The fee is read from one node. A node that lies can only raise it to the cap the person set
-  (`--max-fee-gwei`) or set it too low so the transaction waits. Both cost at most gas, and
-  the full transaction is shown before it is confirmed.
+- The fee is asked of two nodes: the wallet takes the higher base fee and the lower tip
+  (`src/tx/fees.rs`), and never more than the cap the person set (`--max-fee-gwei`). A node
+  that lies can only make the transaction wait. The full transaction is shown before it is
+  confirmed.
 
 ### NS-18 · Single-node mode
 
@@ -131,6 +132,31 @@ A note is worth what its token contract lets the pool move. ETH notes carry no s
   transaction was sent.
 
 The pool has no such switch either: nothing can pause or change it.
+
+## The second review
+
+A second review in December 2026 tried nine targets against the live contracts on a local fork
+of mainnet, by `eth_call` only: calldata and ABI differentials, the binding of every value the
+pool reads, the Poseidon2 bytecode against the reference (205,120 cases, 0 mismatches), the
+ERC-4337 path, accounting with hostile tokens, exhaustion, the transcript of the deployed
+verifier, the spec against the code, and the wallet and its supply chain. Its verdict: the funds
+in the pool cannot be taken, minted or frozen, and the pool accepts no false statement, on the
+soundness of the verifier. It found five new issues, none of them a loss for a holder of ETH,
+NOX or any well behaved token:
+
+| ID | What | Where | Severity | Status |
+|---|---|---|---|---|
+| P2-01 | The verifier ignores bytes after the proof | STARKs | Info | By design; the entry and the pool bind the exact size |
+| P2-02 | The raw Poseidon2 `commit` hashes a note of value 0 | STARKs | Info | The pool refuses value 0 before the call |
+| P2-03 | Gasless withdrawals proved at one count cannot share a bundle | pool | Low | Liveness only; the face of NS-19 in ERC-4337 |
+| P2-04 | A token that moves value yet returns false is paid twice | pool | Low | Only holders of that one hostile token |
+| P2-05 | The exit reserve is finite | pool | Low | About 2^20 valid proofs and 3,700 ETH of gas to reach |
+
+None of the five is in LØNEWOLF. Against the wallet the second review found no path to a loss:
+a hostile node that swapped the receiver, raised the amount or added a relay was stopped before
+signing in 6 of 6 attempts; a fee of 1000 gwei against a cap of 50 stopped before signing; every
+secret came from the operating system generator (502 draws, all fresh); the vendored crates
+match their pinned tree; and the release build was the same byte for byte across two runs.
 
 ## How to check
 
