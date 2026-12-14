@@ -71,8 +71,14 @@ impl Rpc {
     /// The same nodes over fresh circuits, asking first another node than
     /// this one: what is read there is not tied to what is read here.
     pub fn apart(&self) -> Result<Rpc, String> {
+        self.apart_by(1)
+    }
+
+    /// As `apart`, asking first the node `step` places on from this one:
+    /// two reads that must not meet at one node take two steps.
+    pub fn apart_by(&self, step: usize) -> Result<Rpc, String> {
         let mut other = Rpc::new(&self.route, self.own.as_deref())?;
-        other.at = self.at.wrapping_add(1).checked_rem(other.read.len()).unwrap_or(0);
+        other.at = self.at.wrapping_add(step).checked_rem(other.read.len()).unwrap_or(0);
         Ok(other)
     }
 

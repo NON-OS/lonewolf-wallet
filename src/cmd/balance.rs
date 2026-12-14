@@ -19,8 +19,9 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
     let (words, signer) = unlock(c.home.as_deref())?;
     let s = session(&mut c.rpc, &words)?;
     // Each account, and the assets held in the pool, over circuits of their
-    // own, another node first: no node sees two of them asked together.
-    let mut id = c.rpc.apart()?;
+    // own; the account and the settle account each go first to a node of
+    // their own, so no node is asked both.
+    let mut id = c.rpc.apart_by(1)?;
     let mut public = Vec::new();
     for a in KNOWN {
         let held = if asset::is_eth(&a) {
@@ -31,7 +32,7 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
         public.push((a, held));
     }
     let settle = Signer::settle(&words)?;
-    let gas = eth_balance(&mut c.rpc.apart()?, &settle.address)?;
+    let gas = eth_balance(&mut c.rpc.apart_by(2)?, &settle.address)?;
     let mut units = c.rpc.apart()?;
     let mut private = Vec::new();
     let mut unknown = Vec::new();

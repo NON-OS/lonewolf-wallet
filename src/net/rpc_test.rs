@@ -50,3 +50,11 @@ fn an_own_node_reads_and_the_relays_send() {
     let local = Rpc::new(&Route::Local, Some("http://127.0.0.1:8545")).map(|r| r.send);
     assert_eq!(local, Ok(vec![String::from("http://127.0.0.1:8545")]));
 }
+
+#[test]
+fn the_account_and_the_settle_account_go_first_to_two_nodes() {
+    let at: std::net::SocketAddr = "127.0.0.1:9050".parse().unwrap();
+    let rpc = crate::net::Rpc::new(&crate::net::Route::Tor { at, isolation: String::from("t") }, None).unwrap();
+    let (one, two) = (rpc.apart_by(1).unwrap(), rpc.apart_by(2).unwrap());
+    assert_ne!(one.read[one.at], two.read[two.at]);
+}
