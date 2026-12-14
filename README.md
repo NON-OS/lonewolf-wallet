@@ -371,8 +371,15 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 ## Status
 
-- **Pre-audit.** Neither the pool nor LØNEWOLF has had an external audit. Start with amounts you
-  can afford to lose.
+- **Reviewed, not audited by a firm.** The proof system, the pool and LØNEWOLF had an
+  adversarial review in December 2026: 23 findings, each fixed or stated, none that let anyone
+  take funds from the live pool. See [docs/review.md](docs/review.md). No external audit firm
+  has reviewed them. Start with amounts you can afford to lose.
+- **Take it if you can.** The pool holds a note of 8,000,000 NOX for whoever breaks the pool
+  or its proof: [the 8,000,000 NOX challenge](https://github.com/NON-OS/shielded-pool/blob/main/CHALLENGE.md).
+- **Tokens.** A note is worth what its token contract lets the pool move. USDC can be frozen by
+  its issuer. NOX cannot: its upgrades, roles and pause are ended for good on chain. ETH carries
+  no such risk.
 - **A small crowd.** The pool on mainnet has seen one public run, the filmed cycle. Until many people use it,
   a deposit and a withdrawal are easy to pair.
 - **Platforms.** Built and tested on every push and pull request: Linux x86_64 and aarch64, macOS on Apple silicon

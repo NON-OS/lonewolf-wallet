@@ -15,6 +15,12 @@ const ALONE: &str = "Only one node answered, so its answer could not be checked 
                      Nothing was shown or signed; try again in a minute.";
 
 impl Rpc {
+    /// Whether the route reads one node only, the one the person named, so
+    /// that no answer can be held against a second node.
+    pub fn alone(&self) -> bool {
+        self.read.len() < 2
+    }
+
     /// The result of `method`, or the error the node gave.
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).to_string();

@@ -3,6 +3,24 @@
 LØNEWOLF, the terminal wallet of the NØNOS shielded pool. Each entry says what changed and why.
 Git holds the detail; each entry names its commit.
 
+## Unreleased
+
+What the adversarial review of December 2026 found in LØNEWOLF, and what was done; all 23
+findings are in [docs/review.md](docs/review.md).
+
+- **Every reply in one strict shape (NS-02, NS-16).** A node could hide a field or a log that
+  one parser read and the other did not, and show a fake 1000 ETH payment as pending. Each
+  reply is now written again before the core reads it: a numeric id equal to the request,
+  `result` last, and each log with only its own fields, each of its exact type.
+- **The two accounts of `balance` go first to two different nodes (NS-03).** Why: one node
+  asked both could pair them.
+- **One node is said to be one node (NS-18).** With `--rpc`, each command warns that nothing
+  is checked against a second node, and `balance` marks itself unverified.
+- **A stale proof says what to do (NS-19).** When another transfer moved the pool first, the
+  gas estimate names it and says to run the same command again; nothing was signed.
+- **Argon2 wipes its memory (NS-15).** Its `zeroize` feature is on.
+- **Docs.** The review, and the freeze risk of USDC (NOX has none).
+
 ## v1.1.0, 2026-12-14
 
 The release for the pool at `0xaFd32F7b0E40844257853473602F8Cb6570E21E2`. `v1.0.0` names the

@@ -24,5 +24,6 @@ themselves; the privacy limits set out in [docs/privacy.md](docs/privacy.md).
 
 ## Status
 
-LØNEWOLF and the pool have had no external audit. [docs/security.md](docs/security.md) gives the
-threat model and what each defence rests on.
+No external audit firm has reviewed LØNEWOLF or the pool. The adversarial review of December
+2026, its 23 findings and what was done about each, is in [docs/review.md](docs/review.md).
+[docs/security.md](docs/security.md) gives the threat model and what each defence rests on.

@@ -53,9 +53,9 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
             .iter()
             .map(|(n, s, p, k, m)| json!({"asset": n, "spendable": s, "pending": p, "notes": k, "one_transfer": m}))
             .collect();
-        let (gas, read_to) = (gas.to_string(), s.read_to());
-        let all =
-            json!({"public": public, "settle_wei": gas, "private": private, "unknown": unknown, "read_to": read_to});
+        let (gas, read_to, one_node) = (gas.to_string(), s.read_to(), c.rpc.alone());
+        let all = json!({"public": public, "settle_wei": gas, "private": private, "unknown": unknown,
+            "read_to": read_to, "one_node": one_node});
         println!("{all}");
         return Ok(());
     }
@@ -79,6 +79,9 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
         panel::row("token", &format!("{token}: notes this version cannot spend"));
     }
     panel::row("read to", &format!("block {}", s.read_to().saturating_sub(1)));
+    if c.rpc.alone() {
+        panel::row("checked by", "one node only: unverified");
+    }
     if s.held().iter().any(|h| h.pending > 0) {
         panel::tip("Pending notes wait in the queue until any later transfer, of anyone, inserts them. Inserting them yourself soon after a deposit links it to the settle account.");
     } else {

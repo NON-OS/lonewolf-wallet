@@ -108,6 +108,11 @@ holds it.
 - **The pool and its proof.** The soundness of the transfer proof, 141.4 bits at the
   Johnson radius (BCIKS20, Fiat-Shamir with Keccak as a random oracle), with the arithmetic in
   Lean. The contracts are in NON-OS/shielded-pool.
+- **The tokens.** USDC can be frozen by its issuer, which would freeze USDC notes in the pool.
+  NOX cannot be frozen, paused or upgraded ([review.md](review.md), NS-22). ETH notes carry no
+  such risk.
+- **Two nodes.** Every check that holds a node to another needs two. With `--rpc` the wallet
+  reads one node, says so before each command and marks the balance unverified.
 - **Cryptography.** Keccak-256, Poseidon2 over Goldilocks, secp256k1, X-Wing, Argon2id and
   XChaCha20-Poly1305, as their published analyses state.
 - **This machine.** A compromised operating system or a keylogger defeats any wallet, LØNEWOLF
@@ -123,5 +128,6 @@ holds it.
 - Every insert, payment and withdrawal of a wallet is sent by its one settle account, so they
   are linked to each other in public, and a payee sees the settle account of the payer.
 - Anyone who knows a nox1 address can pay it a small note, which is public in the queue.
-- No external audit has been made of LØNEWOLF or of the pool. Start with amounts you can afford to
-  lose.
+- No external audit firm has reviewed LØNEWOLF or the pool. The adversarial review of December
+  2026 and what was done about each finding are in [review.md](review.md). Start with amounts you
+  can afford to lose.

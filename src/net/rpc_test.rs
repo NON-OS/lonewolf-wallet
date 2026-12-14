@@ -58,3 +58,13 @@ fn the_account_and_the_settle_account_go_first_to_two_nodes() {
     let (one, two) = (rpc.apart_by(1).unwrap(), rpc.apart_by(2).unwrap());
     assert_ne!(one.read[one.at], two.read[two.at]);
 }
+
+#[test]
+fn a_named_node_alone_is_known_as_alone_and_the_default_route_is_not() {
+    use crate::net::{Route, Rpc};
+    let at = "127.0.0.1:9050".parse().unwrap();
+    let tor = Route::Tor { at, isolation: String::from("t") };
+    assert!(Rpc::new(&tor, Some("https://node.example")).unwrap().alone());
+    assert!(!Rpc::new(&tor, None).unwrap().alone());
+    assert!(!Rpc::local_pair("http://127.0.0.1:1", "http://127.0.0.1:2").alone());
+}

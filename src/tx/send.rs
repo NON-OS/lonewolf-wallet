@@ -49,7 +49,11 @@ pub fn send(rpc: &Rpc, signer: &Signer, call: Call, how: &How) -> Result<Value, 
     let f = raised(priced(&mut id, &how.gas)?, replacing.as_ref(), how.gas.cap)?;
     let (to, value, data) = (checksummed(&call.to), format!("0x{:x}", call.value), crate::keys::seal::hex(&call.data));
     let ask_gas = json!([{"from": from, "to": to, "value": value, "data": format!("0x{data}")}]);
-    let estimate = id.number("eth_estimateGas", ask_gas).map_err(|why| format!("The call would fail: {why}"))?;
+    let estimate = id.number("eth_estimateGas", ask_gas).map_err(|why| {
+        let stale = "\nAnother transfer moved the pool after this proof was made. Nothing was signed or paid; \
+                     run the same command again to prove against the new state.";
+        format!("The call would fail: {why}{}", if why.contains("stale") { stale } else { "" })
+    })?;
     let limit = u64::try_from(estimate.saturating_mul(6) / 5).map_err(|_| "The gas estimate is too large.")?;
     if limit > 16_777_216 {
         return Err(format!("The call needs {limit} gas, past the 16,777,216 one transaction may use."));

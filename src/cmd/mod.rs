@@ -67,6 +67,9 @@ pub fn online(cli: &Cli) -> Result<(Route, Rpc), String> {
     if cli.rpc.as_deref().is_some_and(crate::net::hosts::keyed) {
         panel::warn("The node URL seems to hold an API key. The key names you to whoever runs the node, with every request, whatever route they take.");
     }
+    if rpc.alone() {
+        panel::warn("Only the node you named is read, so nothing it says is checked against a second node. A node that lies or lags can show a false or stale balance; a spend built on it fails on chain and costs only its gas. Leave out --rpc to read through several nodes.");
+    }
     if local {
         panel::warn("A node on this machine broadcasts what it is sent to the public network from this IP address. Name a node through Tor to send through the private relays.");
     }
