@@ -17,9 +17,9 @@ path = "src/main.rs"
 # named in vendor/PIN). Every registry version is pinned exactly.
 [dependencies]
 shield_pool_wallet = { path = "vendor/shield_pool_wallet" }
-shielded-pool-core = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "41fa982e5fa1493b9fd91e5868941d2d28d16494" }
-stark8 = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "41fa982e5fa1493b9fd91e5868941d2d28d16494" }
-nonos_hd = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "41fa982e5fa1493b9fd91e5868941d2d28d16494" }
+shielded-pool-core = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "cbbec04daee65275134fdd8813657434346b0a62" }
+stark8 = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "cbbec04daee65275134fdd8813657434346b0a62" }
+nonos_hd = { git = "https://github.com/NON-OS/shielded-pool.git", rev = "cbbec04daee65275134fdd8813657434346b0a62" }
 clap = { version = "=4.5.53", features = ["derive", "env"] }
 ureq = { version = "=2.12.1", default-features = false, features = ["tls", "socks-proxy"] }
 serde_json = "=1.0.157"

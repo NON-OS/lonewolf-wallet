@@ -110,9 +110,9 @@ The receiving wallet: its public accounts, and what it holds in the pool.
 
 | | |
 |---|---|
-| Address | `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` on Ethereum mainnet |
-| Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `41fa982`, tag `v1.0.0` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
-| Runtime code keccak | `0x98dec5f49dbffff52139d9c22261f17bfa91c7b69c701896e317bb61d6098ead` |
+| Address | `0xaFd32F7b0E40844257853473602F8Cb6570E21E2` on Ethereum mainnet |
+| Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `cbbec04` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
+| Runtime code keccak | `0xc02f623fcf36bf36df1e2dc010e27ac8605bbe9242e35564816f2f90d49a4480` |
 | Proofs | transparent STARKs at the T2 set: 141.4 bits of soundness, arithmetic checked in Lean, no trusted setup |
 | Notes | sealed to X-Wing keys, a post-quantum hybrid |
 | Control | no owner, admin, pause, upgrade, proxy or fee |

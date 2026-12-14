@@ -3,7 +3,7 @@
 
 //! The public nodes of Ethereum mainnet, asked in turn. Each serves
 //! `eth_getLogs` over 10,000 blocks without a key, read on 2026-12-13 for
-//! the pool from block 26,623,074 to the head. A transaction goes to a
+//! the pool from block 26,627,829 to the head. A transaction goes to a
 //! private relay, so it waits in no public mempool before it is mined.
 
 pub const READ: [&str; 3] =

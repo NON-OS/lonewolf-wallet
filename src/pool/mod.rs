@@ -17,14 +17,14 @@ mod lag_test;
 pub mod multicall;
 pub mod unit;
 
-/// The pool, deployed from NON-OS/shielded-pool commit 41fa982 (tag v1.0.0),
-/// the T2 proof set.
+/// The pool, deployed from NON-OS/shielded-pool commit 714ac3c (source
+/// record cbbec04), the T2 proof set.
 pub const POOL: [u8; 20] = [
-    0x5a, 0x9f, 0x82, 0x58, 0x04, 0x7e, 0x7a, 0x32, 0x8a, 0x11, 0xb3, 0x24, 0xf7, 0xb8, 0xf9, 0x90, 0xfc, 0x62, 0x49,
-    0xdf,
+    0xaf, 0xd3, 0x2f, 0x7b, 0x0e, 0x40, 0x84, 0x42, 0x57, 0x85, 0x34, 0x73, 0x60, 0x2f, 0x8c, 0xb6, 0x57, 0x0e, 0x21,
+    0xe2,
 ];
 /// The block of the first deployment transaction: where a read starts.
-pub const FROM_BLOCK: u64 = 26_623_074;
+pub const FROM_BLOCK: u64 = 26_627_829;
 /// keccak-256 of the runtime code at `POOL`, read at a finalized block
 /// after the deployment was checked against its source.
-pub const CODEHASH: &str = "0x98dec5f49dbffff52139d9c22261f17bfa91c7b69c701896e317bb61d6098ead";
+pub const CODEHASH: &str = "0xc02f623fcf36bf36df1e2dc010e27ac8605bbe9242e35564816f2f90d49a4480";

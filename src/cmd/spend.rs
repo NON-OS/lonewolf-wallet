@@ -69,7 +69,7 @@ impl Spend<'_> {
         meter::clear();
         let proved = proved.map_err(|_| String::from("The proof could not be made."))?;
         panel::row("proof", &format!("{} bytes, verified here before it is sent", proved.proof.len()));
-        let call = self.s.settle(&proved);
+        let call = self.s.settle(&proved, self.signer.address).map_err(|_| String::from(NOT_ASKED))?;
         if call.to != POOL || call.value != 0 || !settle_ok(&call.data, &asked) {
             return Err(String::from(NOT_ASKED));
         }

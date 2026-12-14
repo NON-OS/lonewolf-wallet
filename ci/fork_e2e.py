@@ -92,7 +92,11 @@ def main():
     run(o.bin, hb, o.rpc, "withdraw", "0.004", "eth", fresh)
     got = int(rpc(o.rpc, "eth_getBalance", [fresh, "latest"]), 16) - before
     assert got == 4 * 10**15, f"the recipient got {got} wei, not 0.004 ETH"
-    run(o.bin, ha, o.rpc, "withdraw", "0.006", "eth")
+    other = "0x5a1E000000000000000000000000000000001fed"
+    before = int(rpc(o.rpc, "eth_getBalance", [other, "latest"]), 16)
+    run(o.bin, ha, o.rpc, "withdraw", "0.006", "eth", other)
+    got = int(rpc(o.rpc, "eth_getBalance", [other, "latest"]), 16) - before
+    assert got == 6 * 10**15, f"the recipient got {got} wei, not 0.006 ETH"
     run(o.bin, ha, o.rpc, "balance")
     run(o.bin, ha, o.rpc, "explore", "pool")
     sent = {who: int(rpc(o.rpc, "eth_getTransactionCount", [who, "latest"]), 16)

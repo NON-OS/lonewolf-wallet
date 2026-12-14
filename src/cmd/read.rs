@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn a_mistyped_address_and_a_lost_receiver_are_refused() {
-        let pool = "0x5a9f8258047e7A328A11B324f7B8f990FC6249DF";
+        let pool = "0xaFd32F7b0E40844257853473602F8Cb6570E21E2";
         assert!(address(pool).is_ok());
         assert!(address(&pool.to_lowercase()).is_ok());
         assert!(address("0x5A9f8258047e7A328A11B324f7B8f990FC6249DF").is_err());
@@ -105,8 +105,8 @@ mod tests {
         assert!(receiver_of(&format!("0x{}", "0".repeat(40))).is_err());
         assert!(receiver_of("0x0a26c80Be4E060e688d7C23aDdB92cBb5D2C9eCA").is_err());
         assert!(receiver_of("0x26b11E6D46A61AEeA0ee3cAee3BDc9e2B23dEeA0").is_ok());
-        assert!(address("0x5a9f8258047e7A328A11B324f7B8f990FC6249DF\u{200b}").is_err_and(|e| e.contains("invisible")));
-        assert!(address(" 0x5a9f8258047e7A328A11B324f7B8f990FC6249DF").is_err_and(|e| e.contains("spaces")));
+        assert!(address("0xaFd32F7b0E40844257853473602F8Cb6570E21E2\u{200b}").is_err_and(|e| e.contains("invisible")));
+        assert!(address(" 0xaFd32F7b0E40844257853473602F8Cb6570E21E2").is_err_and(|e| e.contains("spaces")));
         assert_eq!(nox_shown("nox1q"), "not a nox1 address");
         let words = crate::keys::words::fresh().unwrap_or_default();
         let nox = crate::cmd::open::account(&words).and_then(|s| s.address().map_err(|e| e.to_string()));

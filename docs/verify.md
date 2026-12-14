@@ -40,25 +40,26 @@ compares the bytes.
 LØNEWOLF holds the pool to one code hash, `CODEHASH` in `src/pool/mod.rs`:
 
 ```
-pool       0x5a9f8258047e7A328A11B324f7B8f990FC6249DF
-code hash  0x98dec5f49dbffff52139d9c22261f17bfa91c7b69c701896e317bb61d6098ead
+pool       0xaFd32F7b0E40844257853473602F8Cb6570E21E2
+code hash  0xc02f623fcf36bf36df1e2dc010e27ac8605bbe9242e35564816f2f90d49a4480
 ```
 
 `lonewolf status` hashes the code at that address, at one node and at a second, and stops on
 any difference. To check without the wallet, with Foundry:
 
 ```
-cast keccak $(cast code 0x5a9f8258047e7A328A11B324f7B8f990FC6249DF --rpc-url <mainnet rpc>)
+cast keccak $(cast code 0xaFd32F7b0E40844257853473602F8Cb6570E21E2 --rpc-url <mainnet rpc>)
 ```
 
 That proves the code has not changed since the wallet was built. To prove the code is what
-NON-OS/shielded-pool builds, rebuild all 20 contracts and check the whole deployment, at tag
-`v1.0.0` of that repository:
+NON-OS/shielded-pool builds, rebuild all 20 contracts and check the whole deployment, at the
+revision `Cargo.toml` names:
 
 ```
-git clone --branch v1.0.0 https://github.com/NON-OS/shielded-pool
+git clone https://github.com/NON-OS/shielded-pool
 cd shielded-pool
-git rev-parse 'v1.0.0^{}'
+git checkout cbbec04daee65275134fdd8813657434346b0a62
+git rev-parse HEAD
 python3 -m venv .venv && . .venv/bin/activate
 pip install --require-hashes -r contracts/src/compiler.lock
 python3 contracts/verifier/yul/build.py --check
@@ -66,18 +67,17 @@ python3 contracts/deploy/hashes.py
 python3 contracts/deploy/deploy.py --rpc <mainnet rpc> --state contracts/deploy/mainnet.json --verify --no-stake
 ```
 
-`git rev-parse` must print `41fa982e5fa1493b9fd91e5868941d2d28d16494`, the revision
+`git rev-parse` must print `cbbec04daee65275134fdd8813657434346b0a62`, the revision
 `Cargo.toml` of LØNEWOLF names for the pool crates. The Vyper compiler and every package it
 needs are installed from `contracts/src/compiler.lock`, each held to its SHA-256.
 
 The last command plans the deployment again from the deployer and its nonce, checks that every
 address holds exactly the planned code, and that the deployed verifier accepts the pinned
-proof and refuses it with one public word changed. It prints `DEPLOYED AND CHECKED`. On main,
-`contracts/deploy/mainnet.json` holds the deployer and the first nonce; at the tag, write the
-file as [the deployment record](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)
-shows it.
+proof and refuses it with one public word changed. It prints `DEPLOYED AND CHECKED`.
+`contracts/deploy/mainnet.json` holds the deployer and the first nonce, 44, as
+[the deployment record](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md) shows.
 
-Etherscan and Sourcify also match 19 of the 19 source contracts exactly; the twentieth,
+Etherscan and Sourcify also verify the 19 source contracts; the twentieth,
 Poseidon2, is raw bytecode, held to its code hash by the same command.
 
 ## 2. The vendored wallet core
@@ -95,7 +95,7 @@ The check compares git tree ids, refuses a symbolic link under `vendor/`, and re
 swapped at build time.
 
 The pool crates, `shielded-pool-core`, `stark8`, `air8`, `nonos_hd` and `nonos_seal`, come
-from NON-OS/shielded-pool at one git revision, `41fa982e5fa1493b9fd91e5868941d2d28d16494`, named
+from NON-OS/shielded-pool at one git revision, `cbbec04daee65275134fdd8813657434346b0a62`, named
 in `Cargo.toml` and held in `Cargo.lock`. The STARK prover reaches this wallet only as source
 vendored inside that repository (`vendor/README.md` there names its NON-OS/STARKs commit and
 the hash of its archive); LØNEWOLF does not fetch NON-OS/STARKs itself. `ml-kem` is held in `Cargo.lock` at
