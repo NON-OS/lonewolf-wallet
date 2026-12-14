@@ -83,8 +83,8 @@ bash ci/lean_axioms.sh
 | `Time.lean` | the calendar used for dates, checked across every leap cycle from 1970 |
 | `Words.lean` | the backup quiz picks each word evenly; drawing tagged words fails with chance below 2^-350 |
 
-The soundness of the transfer proof itself, 141.4 proven bits, is proved in Lean in
-NON-OS/STARKs.
+The soundness of the transfer proof itself, 141.4 bits, has its arithmetic checked in Lean in
+NON-OS/STARKs; one step, DEEP with its extra challenge, has no outside review yet.
 
 ## 5. Against a fork of mainnet
 

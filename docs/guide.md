@@ -90,8 +90,8 @@ lonewolf send 0.05 eth nox1...
 ```
 
 LØNEWOLF scans the pool for your notes, checks the tree against the root the contract stores
-(read from two nodes), picks up to two notes, proves the transfer at the T2 set (141.4 proven
-bits) and shows the call for review. On chain the transfer shows two nullifiers, one proof and
+(read from two nodes), picks up to two notes, proves the transfer at the T2 set (141.4 bits of
+soundness) and shows the call for review. On chain the transfer shows two nullifiers, one proof and
 three new commitments: not who paid, not who was paid, not how much. Change stays inside the
 pool as a new note. Measured: 3,392,801 gas.
 

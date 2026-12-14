@@ -77,7 +77,7 @@ holds it.
 
 ## What it rests on
 
-- **The pool and its proof.** The soundness of the transfer proof, 141.4 proven bits at the
+- **The pool and its proof.** The soundness of the transfer proof, 141.4 bits at the
   Johnson radius (BCIKS20, Fiat-Shamir with Keccak as a random oracle), with the arithmetic in
   Lean; one step, DEEP with its extra challenge, is argued in NON-OS/STARKs docs/03 section 3.4
   and has no outside review yet. The contracts are in NON-OS/shielded-pool.

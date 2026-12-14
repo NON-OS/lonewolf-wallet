@@ -1,5 +1,7 @@
 # LØNEWOLF
 
+![LØNEWOLF at start: the wolf, the NØNOS shielded pool, no owner, no relayer, no trusted setup](docs/media/splash.png)
+
 **The NØNOS shielded pool from a terminal.** Deposit, pay privately and withdraw on Ethereum
 mainnet. Every proof is made on your own machine, every request leaves through Tor, and nobody
 stands between you and the chain.
@@ -16,6 +18,7 @@ There is no server, relayer or operator, and no account to open anywhere. LØNEW
 Ethereum nodes and to nothing else, and only through Tor.
 
 - [Why it is different](#why-it-is-different)
+- [On mainnet](#on-mainnet)
 - [The pool](#the-pool)
 - [Tokens](#tokens)
 - [Install](#install)
@@ -26,6 +29,7 @@ Ethereum nodes and to nothing else, and only through Tor.
 - [Proved](#proved)
 - [Status](#status)
 - [Docs](#docs)
+- [Banners](#banners)
 
 ## Why it is different
 
@@ -38,7 +42,7 @@ conjecture. This system removes each of them.
 |---|---|---|
 | Proof system | pairing-based SNARK | transparent STARK, hashes only |
 | Trusted setup | a ceremony; a leaked secret forges proofs | none |
-| Security level | stated, often resting on a conjecture or a curve estimate | **141.4 bits, proven** from published bounds, arithmetic checked in Lean |
+| Security level | stated, often resting on a conjecture or a curve estimate | **141.4 bits of soundness** from published bounds, arithmetic checked in Lean; one step awaits outside review ([Status](#status)) |
 | Hash width | 256-bit, which caps any STARK near 128 bits | 280 bits, so the proof is not capped there |
 | On chain | often a STARK wrapped in a SNARK, or a rollup | the STARK itself, verified on Ethereum in one transaction |
 | Control | owner, upgrade or pause keys are common | no owner, admin, pause, upgrade, proxy or fee, in any contract |
@@ -54,6 +58,52 @@ measured or proved, with its command in [NON-OS/STARKs](https://github.com/NON-O
 The same wallet core runs inside an operating system: NØNOS 0.9.4 ships it in its Shield screen,
 byte for byte.
 
+## On mainnet
+
+On 13 December 2026 one run of LØNEWOLF, over Tor, sent nine transactions to the pool on
+Ethereum mainnet: ETH and NOX, deposit, insert, a private payment and a withdrawal. All nine
+succeeded. The screens below are from that run; its accounts, addresses and transaction hashes and the Tor
+exit are masked. The pool address is shown in full.
+
+| Step | Gas | Fee, ETH |
+|---|---:|---:|
+| deposit 0.002 ETH | 120,826 | 0.000008 |
+| insert | 3,398,570 | 0.000247 |
+| private payment, 0.001 ETH | 3,393,364 | 0.000235 |
+| withdraw 0.0005 ETH | 3,407,864 | 0.000288 |
+| NOX approve | 51,080 | 0.000006 |
+| NOX deposit 1,000 | 171,804 | 0.000016 |
+| NOX insert | 3,373,925 | 0.000329 |
+| NOX private payment, 400 | 3,370,413 | 0.000412 |
+| NOX withdraw 150 | 3,424,144 | 0.000427 |
+
+Total fees: 0.001969 ETH, as the run recorded them.
+
+`lonewolf doctor` checks the installation from the vault to the pool, line by line.
+
+![lonewolf doctor: vault, rights, words, route, Tor exit, nodes and pool code, all passed](docs/media/doctor.png)
+
+Every call is shown before it is signed, with the most it can cost. Nothing is signed until you
+type `sign`.
+
+![The review of a deposit of 0.002 ETH: from, to, data, gas, likely cost and the most it can cost](docs/media/deposit.png)
+
+A private payment: the proof is made on this machine and verified here before it is sent.
+
+![The review of a private payment of 0.001 ETH, with its proof of 70,396 bytes](docs/media/send.png)
+
+What the chain shows of that payment: a transfer, its fee, and nothing of who or how much.
+
+![The explorer on the private payment: pool, private transfer 1, who and how much stay hidden](docs/media/explore.png)
+
+A withdrawal to a fresh account, from proof to block.
+
+![A withdrawal of 0.0005 ETH: proof, review, broadcast, landed in block 26623542](docs/media/withdraw.png)
+
+The receiving wallet: its public accounts, and what it holds in the pool.
+
+![The balance of the receiving wallet: 0.0005 ETH and 400 NOX private, in the pool](docs/media/balance.png)
+
 ## The pool
 
 | | |
@@ -61,7 +111,7 @@ byte for byte.
 | Address | `0x5a9f8258047e7A328A11B324f7B8f990FC6249DF` on Ethereum mainnet |
 | Source | [NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool) at `41fa982`, tag `v1.0.0` ([the deployment](https://github.com/NON-OS/shielded-pool/blob/main/docs/mainnet.md)) |
 | Runtime code keccak | `0x98dec5f49dbffff52139d9c22261f17bfa91c7b69c701896e317bb61d6098ead` |
-| Proofs | transparent STARKs at the T2 set: 141.4 proven bits, checked in Lean, no trusted setup |
+| Proofs | transparent STARKs at the T2 set: 141.4 bits of soundness, arithmetic checked in Lean, no trusted setup |
 | Notes | sealed to X-Wing keys, a post-quantum hybrid |
 | Control | no owner, admin, pause, upgrade, proxy or fee |
 | Source verified | Etherscan 19 of 19, Sourcify 19 of 19 exact_match (Poseidon2 is raw bytecode, pinned by code hash) |
@@ -292,6 +342,20 @@ native code. The proofs of the pool, its circuit and its STARK are in
 
 The screen is drawn in black and white. `--no-color` or `NO_COLOR` turns colour off,
 `LONEWOLF_STILL=1` turns motion off, and `--json` prints one JSON document and nothing else.
+
+## Banners
+
+Drawn for the launch, in black and cyan; every number on them comes from this repository,
+[NON-OS/STARKs](https://github.com/NON-OS/STARKs) or
+[NON-OS/shielded-pool](https://github.com/NON-OS/shielded-pool).
+
+| | |
+|---|---|
+| ![Private payments on Ethereum, proved by hashes alone](docs/media/banners/00-hook.jpg) | ![Every payment on Ethereum is public](docs/media/banners/01-public.jpg) |
+| ![What the chain sees](docs/media/banners/02-chain-sees.jpg) | ![No owner](docs/media/banners/03-no-owner.jpg) |
+| ![141.4 bits of soundness](docs/media/banners/04-bits.jpg) | ![Every forgery refused](docs/media/banners/05-forgeries.jpg) |
+| ![What it costs](docs/media/banners/06-cost.jpg) | ![Check it yourself](docs/media/banners/07-verify.jpg) |
+| ![Break it](docs/media/banners/08-break-it.jpg) | |
 
 AGPL-3.0-or-later. Part of [NØNOS](https://github.com/NON-OS). The wolf of the mark is "Wolf
 head" by Lorc, [game-icons.net](https://game-icons.net), under CC BY 3.0; see `art/README.md`.
