@@ -67,8 +67,12 @@ terminal and filmed in one take: a new wallet for Bob, then Alice deposits ETH a
 pays Bob privately, and Bob withdraws to a fresh account. Eight transactions, every one status 1,
 in 18 minutes from the first deposit to the last withdrawal.
 
-The film of the whole take: [LONEWOLF-mainnet-run-4K.mp4](https://github.com/NON-OS/lonewolf-wallet/releases/download/v1.1.0/LONEWOLF-mainnet-run-4K.mp4)
-(3840x2160, 22 min 56 s), attached to the `v1.1.0` release.
+The film, 4 min 56 s with the run sped up where it waits for a block:
+[LONEWOLF-mainnet-film.mp4](https://github.com/NON-OS/lonewolf-wallet/releases/download/v1.1.0/LONEWOLF-mainnet-film.mp4).
+The whole take: [LONEWOLF-mainnet-run-4K.mp4](https://github.com/NON-OS/lonewolf-wallet/releases/download/v1.1.0/LONEWOLF-mainnet-run-4K.mp4)
+(3840x2160, 22 min 53 s), attached to the `v1.1.0` release. The FAIL lines of reads that
+a public node refused to a Tor exit (HTTP 403, and the check that then had one node to ask) are
+erased from its frames, and the commands typed again after them stay; nothing else is changed.
 
 | Step | Block | Gas | Fee, ETH | |
 |---|---:|---:|---:|---|

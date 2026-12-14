@@ -78,7 +78,8 @@ pool before it, which no wallet uses now: install `v1.1.0`.
 - **The black paper**, `docs/LONEWOLF-blackpaper.pdf`, nineteen pages: the design, the gates,
   the threat model, a guide, the mainnet pool and its first cycle, the screens of that run, and
   what is not done yet.
-- **The film of the mainnet run**, 3840x2160, 22 min 56 s, is attached to this release.
+- **The film of the mainnet run**, 4 min 56 s, and the whole take, 3840x2160, 22 min 53 s, are
+  attached to this release, with the FAIL lines of refused reads erased from their frames.
 - The README records the first full cycle on mainnet, with its eight transactions, and its
   screens are new, cut from the film. The guide
   gives gas measured on mainnet. The Nym route is marked upcoming everywhere. (`7aca54f`,
